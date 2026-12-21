@@ -74,6 +74,7 @@ const personJsonLd = {
       homeLocation: { '@type': 'City', name: 'Palatine', containedInPlace: { '@type': 'State', name: 'Illinois' } },
       worksFor: [{ '@id': 'https://cotizaflow.com/about#gumers-landscaping' }, { '@id': 'https://cotizaflow.com/#org' }],
       owns: [{ '@id': 'https://cotizaflow.com/about#gumers-landscaping' }, { '@id': 'https://cotizaflow.com/#org' }],
+      sameAs: ['https://www.linkedin.com/in/elvisteran1'],
       knowsAbout: ['Landscaping', 'Hardscaping', 'Snow removal', 'Estimating software', 'Invoicing software', 'Small business'],
     },
     gumers,
@@ -142,6 +143,7 @@ export default function AboutPage() {
         <div style={{ marginTop: 40, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <a href="/#signup" style={{ background: GOLD, color: '#000', padding: '14px 26px', borderRadius: 10, fontWeight: 900, textDecoration: 'none' }}>Try CotizaFlow Free →</a>
           <a href="https://gumerslandscape.com" style={{ border: `1px solid ${BORDER}`, background: CARD, color: TEXT, padding: '14px 26px', borderRadius: 10, fontWeight: 700, textDecoration: 'none' }}>Visit Gumers Landscaping</a>
+          <a href="https://www.linkedin.com/in/elvisteran1" rel="me" style={{ border: `1px solid ${BORDER}`, background: CARD, color: TEXT, padding: '14px 26px', borderRadius: 10, fontWeight: 700, textDecoration: 'none' }}>Elvis Teran on LinkedIn</a>
         </div>
       </main>
 

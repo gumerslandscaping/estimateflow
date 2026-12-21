@@ -30,6 +30,7 @@ const siteJsonLd = {
       name: "Elvis Teran",
       jobTitle: "Founder",
       url: "https://cotizaflow.com/about",
+      sameAs: ["https://www.linkedin.com/in/elvisteran1"],
       worksFor: [{ "@id": "https://cotizaflow.com/#org" }, { "@type": "Organization", name: "Gumers Landscaping", url: "https://gumerslandscape.com" }],
     },
     {
