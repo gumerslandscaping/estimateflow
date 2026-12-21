@@ -171,13 +171,65 @@ function LabeledInput({ label, value, onChange, placeholder, type = "text" }: { 
   );
 }
 
+// ---------- Layout rules that inline styles can't do (phone vs. computer) ----------
+
+function CfStyles() {
+  return (
+    <style>{`
+      .cf-edgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;max-width:1040px;margin:0 auto;padding:28px 20px 48px}
+      .cf-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+      .cf-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .cf-line{display:grid;grid-template-columns:minmax(0,1fr) 70px 84px 110px 100px 32px;grid-template-areas:"desc qty unit rate total del";gap:8px;align-items:center}
+      .cf-ml{display:none;font-size:10px;color:${MUTED};font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+      .cf-mobile,.cf-mobile-flex{display:none}
+      .cf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      .cf-row:hover{background:${BG}}
+      .cf-card-tap:active{transform:scale(.985)}
+      .cf-sticky{position:sticky;top:84px}
+      @media (max-width:860px){
+        .cf-edgrid{grid-template-columns:minmax(0,1fr);padding:16px 12px 120px;gap:12px}
+        .cf-3{grid-template-columns:minmax(0,1fr)}
+        .cf-line{grid-template-columns:62px 78px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"desc desc desc del" "qty unit rate total";background:${BG};border:1px solid ${BORDER};border-radius:10px;padding:10px}
+        .cf-ml{display:block}
+        .cf-line-head,.cf-desktop{display:none !important}
+        .cf-mobile{display:block}
+        .cf-mobile-flex{display:flex}
+        .cf-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .cf-sticky{position:static}
+        .cf-app-main{padding-bottom:100px !important}
+      }
+    `}</style>
+  );
+}
+
+// The contractor's saved customers, for quick picking in the editor.
+function useClients() {
+  const [list, setList] = useState<any[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from('clients').select('id, name, email, phone').order('name');
+      setList(data || []);
+    })();
+  }, []);
+  return list;
+}
+
+// New customer names typed on an invoice or estimate are saved to the customer list automatically.
+async function rememberClient(doc: any, clients: any[]) {
+  const name = (doc.clientName || "").trim();
+  if (!name) return;
+  if (clients.some(c => (c.name || "").trim().toLowerCase() === name.toLowerCase())) return;
+  const { data } = await supabase.from('clients').insert({ name, email: doc.clientEmail || "", phone: doc.clientPhone || "" }).select('id, name, email, phone').single();
+  if (data) clients.push(data);
+}
+
 function LineRow({ line, onChange, onRemove, canRemove }: { line: any; onChange: (l: any) => void; onRemove: () => void; canRemove: boolean }) {
   const total = (line.qty || 0) * (line.rate || 0);
   const update = (k: string, v: any) => onChange({ ...line, [k]: v });
   const [suggesting, setSuggesting] = useState(false);
 
   const suggestPrice = async () => {
-    if (!line.description) { alert('Type a service description first!'); return; }
+    if (!line.description) { alert('Type what the work is first, then tap AI Suggest Price.'); return; }
     setSuggesting(true);
     try {
       const res = await fetch('/api/suggest-price', {
@@ -192,307 +244,232 @@ function LineRow({ line, onChange, onRemove, canRemove }: { line: any; onChange:
   };
 
   return (
-    <div style={{ marginBottom: 8 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 80px 110px 100px 32px", gap: 8, alignItems: "center" }}>
-        <input placeholder="Description…" value={line.description} onChange={e => update("description", e.target.value)} style={iS()} />
-        <input type="number" min="0" value={line.qty} onChange={e => update("qty", parseFloat(e.target.value) || 0)} style={iS({ center: true })} />
-        <select value={line.unit} onChange={e => update("unit", e.target.value)} style={iS({ center: true })}>
-          {["hr","day","unit","item","flat","mo","sqft"].map(u => <option key={u}>{u}</option>)}
-        </select>
-        <input type="number" min="0" step="0.01" value={line.rate} onChange={e => update("rate", parseFloat(e.target.value) || 0)} style={iS({ center: true })} placeholder="0.00" />
-        <div style={{ textAlign: "right", fontWeight: 600, color: TEXT, fontSize: 14, fontFamily: "monospace" }}>{formatCurrency(total)}</div>
-        <button onClick={onRemove} disabled={!canRemove} style={{ background: "none", border: "none", cursor: canRemove ? "pointer" : "default", color: canRemove ? "#f87171" : BORDER, fontSize: 20, padding: 0 }}>×</button>
+    <div style={{ marginBottom: 10 }}>
+      <div className="cf-line">
+        <div style={{ gridArea: "desc" }}>
+          <input placeholder="What's the work? e.g. Paver patio install" value={line.description} onChange={e => update("description", e.target.value)} style={iS()} />
+        </div>
+        <div style={{ gridArea: "qty" }}>
+          <div className="cf-ml">Qty</div>
+          <input type="number" inputMode="decimal" min="0" value={line.qty} onChange={e => update("qty", parseFloat(e.target.value) || 0)} style={iS({ center: true })} />
+        </div>
+        <div style={{ gridArea: "unit" }}>
+          <div className="cf-ml">Unit</div>
+          <select value={line.unit} onChange={e => update("unit", e.target.value)} style={iS({ center: true })}>
+            {["hr","day","unit","item","flat","mo","sqft","lnft","yd","ton"].map(u => <option key={u}>{u}</option>)}
+          </select>
+        </div>
+        <div style={{ gridArea: "rate" }}>
+          <div className="cf-ml">Rate $</div>
+          <input type="number" inputMode="decimal" min="0" step="0.01" value={line.rate} onChange={e => update("rate", parseFloat(e.target.value) || 0)} style={iS({ center: true })} placeholder="0.00" />
+        </div>
+        <div style={{ gridArea: "total", textAlign: "right" }}>
+          <div className="cf-ml">Total</div>
+          <div style={{ fontWeight: 700, color: TEXT, fontSize: 14, fontFamily: "monospace", padding: "8px 0" }}>{formatCurrency(total)}</div>
+        </div>
+        <button onClick={onRemove} disabled={!canRemove} aria-label="Remove line" style={{ gridArea: "del", justifySelf: "end", background: "none", border: "none", cursor: canRemove ? "pointer" : "default", color: canRemove ? "#f87171" : BORDER, fontSize: 22, padding: 0, lineHeight: 1 }}>×</button>
       </div>
       <button onClick={suggestPrice} disabled={suggesting}
-        style={{ marginTop: 4, background: "transparent", border: `1px solid ${ACCENT}33`, borderRadius: 6, color: ACCENT, fontSize: 11, padding: "3px 10px", cursor: "pointer", fontFamily: "inherit" }}>
+        style={{ marginTop: 5, background: "transparent", border: `1px solid ${ACCENT}33`, borderRadius: 6, color: ACCENT, fontSize: 11, padding: "3px 10px", cursor: "pointer", fontFamily: "inherit" }}>
         {suggesting ? "✨ Thinking..." : "✨ AI Suggest Price"}
       </button>
     </div>
   );
 }
 
-function EstimateEditor({ estimate, onSave, onCancel }: { estimate: any; onSave: (e: any) => void; onCancel: () => void }) {
-  const [est, setEst] = useState(estimate);
+// ---------- One editor for invoices and estimates ----------
+
+function DocEditor({ kind, initial, onClose, onOpenInvoice }: { kind: DocKind; initial: any; onClose: () => void; onOpenInvoice?: (inv: any) => void }) {
+  const isInv = kind === "invoice";
+  const word = isInv ? "Invoice" : "Estimate";
+  const table = isInv ? "invoices" : "estimates";
+  const lineTable = isInv ? "invoice_lines" : "estimate_lines";
+  const fk = isInv ? "invoice_id" : "estimate_id";
+
+  const [doc, setDoc] = useState<any>(initial);
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
-  const upd = (k: string, v: any) => setEst((p: any) => ({ ...p, [k]: v }));
+  const [toast, setToast] = useState("");
+  const clients = useClients();
 
-  const subtotal = est.lines.reduce((s: number, l: any) => s + (l.qty * l.rate || 0), 0);
-  const tax = est.taxEnabled ? subtotal * TAX_RATE : 0;
+  const upd = (k: string, v: any) => setDoc((p: any) => ({ ...p, [k]: v }));
+  const dirty = JSON.stringify(doc) !== savedJson;
+
+  const subtotal = doc.lines.reduce((s: number, l: any) => s + (l.qty * l.rate || 0), 0);
+  const tax = doc.taxEnabled ? subtotal * TAX_RATE : 0;
   const total = subtotal + tax;
+  const isPaid = doc.status === "paid";
 
-  const addLine = () => upd("lines", [...est.lines, emptyLine()]);
-  const removeLine = (id: string) => upd("lines", est.lines.filter((l: any) => l.id !== id));
-  const updateLine = (id: string, updated: any) => upd("lines", est.lines.map((l: any) => l.id === id ? updated : l));
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2500); };
 
-  const handleSave = async (status: string, stay = false): Promise<boolean> => {
-    const number = (est.number || "").trim();
-    if (!number) { alert('Give this estimate a number.'); return false; }
+  const addLine = () => upd("lines", [...doc.lines, emptyLine()]);
+  const removeLine = (id: string) => upd("lines", doc.lines.filter((l: any) => l.id !== id));
+  const updateLine = (id: string, updated: any) => upd("lines", doc.lines.map((l: any) => l.id === id ? updated : l));
+
+  // Picking a saved customer fills in their email and phone.
+  const setClientName = (v: string) => {
+    const m = clients.find(c => (c.name || "").trim().toLowerCase() === v.trim().toLowerCase());
+    setDoc((p: any) => ({
+      ...p, clientName: v,
+      ...(m ? { clientEmail: p.clientEmail || m.email || "", clientPhone: p.clientPhone || m.phone || "" } : {}),
+    }));
+  };
+
+  const save = async (status: string = doc.status, close = false): Promise<boolean> => {
+    const number = (doc.number || "").trim();
+    if (!number) { alert(`Give this ${word.toLowerCase()} a number.`); return false; }
     setSaving(true);
     let ok = false;
     try {
-      if (await numberTaken("estimate", number, est.id)) { alert(`${number} is already used by another estimate. Pick a different number.`); setSaving(false); return false; }
-      const { error: estError } = await supabase.from('estimates').upsert({
-        id: est.id, number, status,
-        client_name: est.clientName, client_email: est.clientEmail, client_phone: est.clientPhone,
-        issue_date: est.issueDate, expiry_date: est.expiryDate, notes: est.notes, tax_enabled: est.taxEnabled,
-      });
-      if (estError) throw estError;
-      await supabase.from('estimate_lines').delete().eq('estimate_id', est.id);
-      const { error: linesError } = await supabase.from('estimate_lines').insert(
-        est.lines.map((l: any, i: number) => ({ estimate_id: est.id, description: l.description, qty: l.qty, unit: l.unit, rate: l.rate, sort_order: i }))
+      if (await numberTaken(kind, number, doc.id)) { alert(`${number} is already used by another ${word.toLowerCase()}. Pick a different number.`); setSaving(false); return false; }
+      const row: any = {
+        id: doc.id, number, status,
+        client_name: doc.clientName, client_email: doc.clientEmail, client_phone: doc.clientPhone,
+        issue_date: doc.issueDate, notes: doc.notes, tax_enabled: doc.taxEnabled,
+        ...(isInv ? { due_date: doc.dueDate } : { expiry_date: doc.expiryDate }),
+      };
+      const { error } = await supabase.from(table).upsert(row);
+      if (error) throw error;
+      await supabase.from(lineTable).delete().eq(fk, doc.id);
+      const { error: linesError } = await supabase.from(lineTable).insert(
+        doc.lines.map((l: any, i: number) => ({ [fk]: doc.id, description: l.description, qty: l.qty, unit: l.unit, rate: l.rate, sort_order: i }))
       );
       if (linesError) throw linesError;
-      await recordNumber("estimate", number, !!est.isNew);
-      if (est.isNew) setEst((p: any) => ({ ...p, isNew: false }));
+      await recordNumber(kind, number, !!doc.isNew);
+      await rememberClient(doc, clients);
+      const next = { ...doc, number, status, isNew: false };
+      setDoc(next);
+      setSavedJson(JSON.stringify(next));
       ok = true;
-      if (!stay) onSave({ ...est, number, status });
-    } catch (err) { alert('Error saving.'); console.error(err); }
+      if (close) onClose(); else flash("Saved ✓");
+    } catch (err) { alert('Could not save. Check your connection and try again.'); console.error(err); }
     setSaving(false);
     return ok;
   };
 
+  const back = () => {
+    if (dirty && !confirm("You have changes that aren't saved. Leave without saving?")) return;
+    onClose();
+  };
+
   const openPdf = async () => {
-    if (await handleSave(est.status, true)) window.location.href = `/doc?kind=estimate&id=${est.id}`;
+    if (await save(doc.status)) window.location.href = `/doc?kind=${kind}&id=${doc.id}`;
   };
 
   const emailPdf = async () => {
-    if (await handleSave("sent", true)) window.location.href = `/doc?kind=estimate&id=${est.id}&email=1`;
+    const status = !isInv && doc.status === "draft" ? "sent" : doc.status;
+    if (await save(status)) window.location.href = `/doc?kind=${kind}&id=${doc.id}&email=1`;
   };
 
-  const handleSMS = async () => {
-    if (!est.clientPhone) { alert('Add client phone first!'); return; }
+  const togglePaid = () => save(isPaid ? "unpaid" : "paid");
+
+  const textClient = async () => {
+    if (!doc.clientPhone) { alert('Add the customer\'s phone number first.'); return; }
     setSending(true);
     try {
-      await handleSave("sent");
-      const res = await fetch('/api/send-sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimate: est }) });
+      if (!(await save(doc.status === "draft" ? "sent" : doc.status))) { setSending(false); return; }
+      const res = await fetch('/api/send-sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimate: doc }) });
       if (!res.ok) throw new Error();
-      alert('Text sent! ✅');
-    } catch { alert('Error sending text.'); }
+      flash('Text sent ✓');
+    } catch { alert('Could not send the text.'); }
     setSending(false);
   };
 
   const convertToInvoice = async () => {
-    if (!(await handleSave(est.status, true))) return;
+    if (!(await save(doc.status))) return;
     const inv = {
       ...defaultInvoice(),
       number: await nextNumber("invoice"),
-      clientName: est.clientName,
-      clientEmail: est.clientEmail,
-      clientPhone: est.clientPhone,
-      lines: est.lines,
-      notes: est.notes,
-      taxEnabled: est.taxEnabled,
+      clientName: doc.clientName, clientEmail: doc.clientEmail, clientPhone: doc.clientPhone,
+      lines: doc.lines.map((l: any) => ({ ...l, id: generateId() })), notes: doc.notes, taxEnabled: doc.taxEnabled,
     };
     const { error } = await supabase.from('invoices').insert({
-      id: inv.id, number: inv.number, estimate_id: est.id, status: 'unpaid',
+      id: inv.id, number: inv.number, estimate_id: doc.id, status: 'unpaid',
       client_name: inv.clientName, client_email: inv.clientEmail, client_phone: inv.clientPhone,
       issue_date: inv.issueDate, due_date: inv.dueDate, notes: inv.notes, tax_enabled: inv.taxEnabled,
     });
-    if (!error) {
-      await supabase.from('invoice_lines').insert(
-        inv.lines.map((l: any, i: number) => ({ invoice_id: inv.id, description: l.description, qty: l.qty, unit: l.unit, rate: l.rate, sort_order: i }))
-      );
-      await recordNumber("invoice", inv.number, true);
-      alert(`Invoice ${inv.number} created! ✅ You can find it in My Documents.`);
-      onSave({ ...est });
-    } else {
-      alert('Could not create the invoice.'); console.error(error);
-    }
+    if (error) { alert('Could not create the invoice.'); console.error(error); return; }
+    await supabase.from('invoice_lines').insert(
+      inv.lines.map((l: any, i: number) => ({ invoice_id: inv.id, description: l.description, qty: l.qty, unit: l.unit, rate: l.rate, sort_order: i }))
+    );
+    await recordNumber("invoice", inv.number, true);
+    if (doc.status !== "accepted") await supabase.from('estimates').update({ status: "accepted" }).eq('id', doc.id);
+    if (onOpenInvoice) onOpenInvoice({ ...inv, status: "unpaid", isNew: false });
+    else onClose();
   };
+
+  const dateKey = isInv ? "dueDate" : "expiryDate";
+  const fullBtn: React.CSSProperties = { width: "100%", justifyContent: "center", padding: "11px 16px" };
 
   return (
     <div style={{ background: BG, minHeight: "100vh", fontFamily: "'Segoe UI', sans-serif", color: TEXT }}>
-      <div style={{ background: CARD, borderBottom: `1px solid ${BORDER}`, padding: "14px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <button onClick={onCancel} style={{ background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 22, padding: 0 }}>←</button>
-          <Image src="/logo.png" alt="Gumers Landscaping" width={36} height={36} style={{ borderRadius: 6, objectFit: "contain" }} />
-          <div>
-            <NumberInput value={est.number} onChange={v => upd("number", v)} />
-            <div style={{ fontSize: 12, color: MUTED }}>Editing estimate</div>
+      <CfStyles />
+      <datalist id="cf-clients">{clients.map(c => <option key={c.id} value={c.name} />)}</datalist>
+
+      {/* Top bar */}
+      <div style={{ position: "sticky", top: 0, zIndex: 20, background: CARD, borderBottom: `1px solid ${BORDER}`, padding: "12px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <button onClick={back} style={{ ...btn("ghost"), padding: "8px 12px" }}>← <span className="cf-desktop">Documents</span></button>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 11, color: MUTED, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{doc.isNew ? `New ${word.toLowerCase()}` : word}</div>
+            <NumberInput value={doc.number} onChange={v => upd("number", v)} />
           </div>
-          <Badge status={est.status} />
+          {isInv
+            ? <Badge status={isPaid ? "paid" : (doc.dueDate && doc.dueDate < todayStr() ? "overdue" : "unpaid")} />
+            : <select value={doc.status} onChange={e => upd("status", e.target.value)} style={{ ...iS(), width: "auto", padding: "6px 8px", fontSize: 12 }}>
+                {["draft", "sent", "accepted", "declined"].map(s => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
+              </select>}
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button onClick={onCancel} style={btn("ghost")}>Discard</button>
-          <button onClick={() => handleSave("draft")} disabled={saving} style={btn("secondary")}>{saving ? "Saving..." : "Save Draft"}</button>
+        <div className="cf-desktop" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {dirty && <span style={{ fontSize: 12, color: MUTED }}>Unsaved changes</span>}
+          <button onClick={() => save()} disabled={saving} style={btn("secondary")}>{saving ? "Saving..." : "💾 Save"}</button>
           <button onClick={openPdf} disabled={saving} style={btn("green")}>📄 PDF / Print</button>
-          <button onClick={convertToInvoice} style={btn("green")}>🧾 Convert to Invoice</button>
           <button onClick={emailPdf} disabled={saving} style={bigBtn()}>📧 Email to Client</button>
-          <button onClick={handleSMS} disabled={sending} style={btn("primary")}>💬 {sending ? "Sending..." : "Text"}</button>
         </div>
       </div>
 
-      <div style={{ maxWidth: 920, margin: "0 auto", padding: "32px 24px", display: "grid", gridTemplateColumns: "1fr 280px", gap: 24 }}>
-        <div>
-          <Section title="Client">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-              <LabeledInput label="Client Name" value={est.clientName} onChange={(v: string) => upd("clientName", v)} placeholder="John Smith" />
-              <LabeledInput label="Client Email" value={est.clientEmail} onChange={(v: string) => upd("clientEmail", v)} placeholder="john@email.com" type="email" />
-              <LabeledInput label="Client Phone" value={est.clientPhone || ""} onChange={(v: string) => upd("clientPhone", v)} placeholder="+1 555 000 0000" type="tel" />
-            </div>
-          </Section>
-          <Section title="Dates">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <LabeledInput label="Issue Date" value={est.issueDate} onChange={(v: string) => upd("issueDate", v)} type="date" />
-              <LabeledInput label="Expiry Date" value={est.expiryDate} onChange={(v: string) => upd("expiryDate", v)} type="date" />
-            </div>
-          </Section>
-          <Section title="Line Items">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 80px 110px 100px 32px", gap: 8, marginBottom: 8 }}>
-              {["Description","Qty","Unit","Rate","Total",""].map((h,i) => (
-                <div key={i} style={{ fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: i >= 3 ? "center" : "left" }}>{h}</div>
-              ))}
-            </div>
-            {est.lines.map((l: any) => (
-              <LineRow key={l.id} line={l} onChange={(updated: any) => updateLine(l.id, updated)} onRemove={() => removeLine(l.id)} canRemove={est.lines.length > 1} />
-            ))}
-            <button onClick={addLine} style={{ ...btn("ghost"), fontSize: 13, marginTop: 8 }}>+ Add Line Item</button>
-          </Section>
-          <Section title="Notes & Terms">
-            <textarea value={est.notes} onChange={e => upd("notes", e.target.value)} placeholder="Payment due within 30 days." rows={3} style={{ ...iS(), width: "100%", resize: "vertical", lineHeight: 1.6 }} />
-          </Section>
-        </div>
-        <div>
-          <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 20, position: "sticky", top: 24 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Summary</div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-              <span style={{ fontSize: 13, color: MUTED }}>Subtotal</span>
-              <span style={{ fontSize: 13, color: MUTED, fontFamily: "monospace" }}>{formatCurrency(subtotal)}</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <label style={{ fontSize: 13, color: MUTED, display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                <input type="checkbox" checked={est.taxEnabled} onChange={e => upd("taxEnabled", e.target.checked)} style={{ accentColor: ACCENT }} />
-                Tax (8%)
-              </label>
-              <span style={{ fontSize: 13, color: MUTED, fontFamily: "monospace" }}>{formatCurrency(tax)}</span>
-            </div>
-            <div style={{ borderTop: `1px solid ${BORDER}`, marginTop: 12, paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontWeight: 700, color: TEXT }}>Total</span>
-              <span style={{ fontWeight: 800, fontSize: 22, color: ACCENT, fontFamily: "monospace" }}>{formatCurrency(total)}</span>
-            </div>
-            <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-              <button onClick={emailPdf} disabled={saving} style={{ ...bigBtn(), width: "100%", justifyContent: "center" }}>📧 Email to Client</button>
-              <button onClick={handleSMS} disabled={sending} style={{ ...btn("primary"), width: "100%", justifyContent: "center" }}>💬 Text Client</button>
-              <button onClick={convertToInvoice} style={{ ...btn("secondary"), width: "100%", justifyContent: "center" }}>🧾 Convert to Invoice</button>
-              <button onClick={() => handleSave("draft")} disabled={saving} style={{ ...btn("ghost"), width: "100%", justifyContent: "center" }}>{saving ? "Saving..." : "Save Draft"}</button>
-            </div>
-            <div style={{ marginTop: 14, padding: "10px 12px", background: BG, borderRadius: 8, fontSize: 12, color: MUTED }}>
-              📅 Valid until <strong style={{ color: TEXT }}>{formatDate(est.expiryDate)}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-function InvoiceEditor({ invoice, onDone }: { invoice: any; onDone: () => void }) {
-  const [inv, setInv] = useState(invoice);
-  const [saving, setSaving] = useState(false);
-  const upd = (k: string, v: any) => setInv((p: any) => ({ ...p, [k]: v }));
-
-  const subtotal = inv.lines.reduce((s: number, l: any) => s + (l.qty * l.rate || 0), 0);
-  const tax = inv.taxEnabled ? subtotal * TAX_RATE : 0;
-  const total = subtotal + tax;
-
-  const addLine = () => upd("lines", [...inv.lines, emptyLine()]);
-  const removeLine = (id: string) => upd("lines", inv.lines.filter((l: any) => l.id !== id));
-  const updateLine = (id: string, updated: any) => upd("lines", inv.lines.map((l: any) => l.id === id ? updated : l));
-
-  const handleSave = async (status: string, stay = false): Promise<boolean> => {
-    const number = (inv.number || "").trim();
-    if (!number) { alert('Give this invoice a number.'); return false; }
-    setSaving(true);
-    let ok = false;
-    try {
-      if (await numberTaken("invoice", number, inv.id)) { alert(`${number} is already used by another invoice. Pick a different number.`); setSaving(false); return false; }
-      const { error: invError } = await supabase.from('invoices').upsert({
-        id: inv.id, number, status,
-        client_name: inv.clientName, client_email: inv.clientEmail, client_phone: inv.clientPhone,
-        issue_date: inv.issueDate, due_date: inv.dueDate, notes: inv.notes, tax_enabled: inv.taxEnabled,
-      });
-      if (invError) throw invError;
-      await supabase.from('invoice_lines').delete().eq('invoice_id', inv.id);
-      const { error: linesError } = await supabase.from('invoice_lines').insert(
-        inv.lines.map((l: any, i: number) => ({ invoice_id: inv.id, description: l.description, qty: l.qty, unit: l.unit, rate: l.rate, sort_order: i }))
-      );
-      if (linesError) throw linesError;
-      await recordNumber("invoice", number, !!inv.isNew);
-      if (inv.isNew) setInv((p: any) => ({ ...p, isNew: false }));
-      ok = true;
-      if (!stay) onDone();
-    } catch (err) { alert('Error saving.'); console.error(err); }
-    setSaving(false);
-    return ok;
-  };
-
-  const openPdf = async () => {
-    if (await handleSave(inv.status, true)) window.location.href = `/doc?kind=invoice&id=${inv.id}`;
-  };
-
-  const emailPdf = async () => {
-    if (await handleSave(inv.status, true)) window.location.href = `/doc?kind=invoice&id=${inv.id}&email=1`;
-  };
-
-  const isPaid = inv.status === "paid";
-
-  return (
-    <div style={{ background: BG, minHeight: "100vh", fontFamily: "'Segoe UI', sans-serif", color: TEXT }}>
-      <div style={{ background: CARD, borderBottom: `1px solid ${BORDER}`, padding: "14px 32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <button onClick={onDone} style={{ background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 22, padding: 0 }}>←</button>
-          <Image src="/logo.png" alt="Gumers Landscaping" width={36} height={36} style={{ borderRadius: 6, objectFit: "contain" }} />
-          <div>
-            <NumberInput value={inv.number} onChange={v => upd("number", v)} />
-            <div style={{ fontSize: 12, color: MUTED }}>Editing invoice</div>
-          </div>
-          <Badge status={inv.status} />
-        </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button onClick={onDone} style={btn("ghost")}>Discard</button>
-          <button onClick={() => handleSave(inv.status)} disabled={saving} style={btn("secondary")}>{saving ? "Saving..." : "Save"}</button>
-          <button onClick={emailPdf} disabled={saving} style={bigBtn()}>📧 Email to Client</button>
-          <button onClick={openPdf} disabled={saving} style={btn("green")}>📄 PDF / Print</button>
-          {isPaid
-            ? <button onClick={() => handleSave("unpaid")} disabled={saving} style={btn("ghost")}>Mark Unpaid</button>
-            : <button onClick={() => handleSave("paid")} disabled={saving} style={btn("primary")}>✓ Save & Mark Paid</button>}
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 920, margin: "0 auto", padding: "32px 24px", display: "grid", gridTemplateColumns: "1fr 280px", gap: 24 }}>
-        <div>
+      <div className="cf-edgrid">
+        <div style={{ minWidth: 0 }}>
           <Section title="Customer">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-              <LabeledInput label="Customer Name" value={inv.clientName} onChange={(v: string) => upd("clientName", v)} placeholder="John Smith or 123 Main St" />
-              <LabeledInput label="Email" value={inv.clientEmail} onChange={(v: string) => upd("clientEmail", v)} placeholder="john@email.com" type="email" />
-              <LabeledInput label="Phone" value={inv.clientPhone || ""} onChange={(v: string) => upd("clientPhone", v)} placeholder="+1 555 000 0000" type="tel" />
+            <div className="cf-3">
+              <div>
+                <label style={{ display: "block", fontSize: 11, color: MUTED, fontWeight: 600, marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Name</label>
+                <input list="cf-clients" value={doc.clientName} onChange={e => setClientName(e.target.value)} placeholder={clients.length ? "Type or pick a customer" : "John Smith"} autoComplete="off" style={iS()} />
+              </div>
+              <LabeledInput label="Email" value={doc.clientEmail} onChange={(v: string) => upd("clientEmail", v)} placeholder="john@email.com" type="email" />
+              <LabeledInput label="Phone" value={doc.clientPhone || ""} onChange={(v: string) => upd("clientPhone", v)} placeholder="(555) 000-0000" type="tel" />
             </div>
+            {clients.length > 0 && <div style={{ fontSize: 12, color: MUTED, marginTop: 8 }}>Start typing to pick one of your {clients.length} saved customers. New names are saved for next time.</div>}
           </Section>
+
           <Section title="Dates">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <LabeledInput label="Invoice Date" value={inv.issueDate} onChange={(v: string) => upd("issueDate", v)} type="date" />
-              <LabeledInput label="Due Date" value={inv.dueDate} onChange={(v: string) => upd("dueDate", v)} type="date" />
+            <div className="cf-2">
+              <LabeledInput label={isInv ? "Invoice date" : "Estimate date"} value={doc.issueDate} onChange={(v: string) => upd("issueDate", v)} type="date" />
+              <LabeledInput label={isInv ? "Due date" : "Valid until"} value={doc[dateKey]} onChange={(v: string) => upd(dateKey, v)} type="date" />
             </div>
           </Section>
-          <Section title="Line Items">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 80px 110px 100px 32px", gap: 8, marginBottom: 8 }}>
-              {["Description","Qty","Unit","Rate","Total",""].map((h,i) => (
-                <div key={i} style={{ fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: i >= 3 ? "center" : "left" }}>{h}</div>
+
+          <Section title="Work & Materials">
+            <div className="cf-line cf-line-head" style={{ marginBottom: 8 }}>
+              {[["desc","Description"],["qty","Qty"],["unit","Unit"],["rate","Rate"],["total","Total"]].map(([a, h]) => (
+                <div key={a} style={{ gridArea: a, fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: a === "desc" ? "left" : a === "total" ? "right" : "center" }}>{h}</div>
               ))}
             </div>
-            {inv.lines.map((l: any) => (
-              <LineRow key={l.id} line={l} onChange={(updated: any) => updateLine(l.id, updated)} onRemove={() => removeLine(l.id)} canRemove={inv.lines.length > 1} />
+            {doc.lines.map((l: any) => (
+              <LineRow key={l.id} line={l} onChange={(updated: any) => updateLine(l.id, updated)} onRemove={() => removeLine(l.id)} canRemove={doc.lines.length > 1} />
             ))}
-            <button onClick={addLine} style={{ ...btn("ghost"), fontSize: 13, marginTop: 8 }}>+ Add Line Item</button>
+            <button onClick={addLine} style={{ width: "100%", marginTop: 6, padding: "12px", background: "transparent", border: `1px dashed ${ACCENT}77`, borderRadius: 10, color: ACCENT, fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>+ Add a line</button>
           </Section>
+
           <Section title="Notes & Terms">
-            <textarea value={inv.notes} onChange={e => upd("notes", e.target.value)} placeholder="Payment due within 30 days." rows={3} style={{ ...iS(), width: "100%", resize: "vertical", lineHeight: 1.6 }} />
+            <textarea value={doc.notes} onChange={e => upd("notes", e.target.value)} placeholder={isInv ? "Payment due within 30 days. Thank you for your business!" : "This estimate is valid for 30 days."} rows={3} style={{ ...iS(), width: "100%", resize: "vertical", lineHeight: 1.6 }} />
           </Section>
         </div>
+
+        {/* Summary and actions */}
         <div>
-          <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 20, position: "sticky", top: 24 }}>
+          <div className="cf-sticky" style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 20 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>Summary</div>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
               <span style={{ fontSize: 13, color: MUTED }}>Subtotal</span>
@@ -500,21 +477,49 @@ function InvoiceEditor({ invoice, onDone }: { invoice: any; onDone: () => void }
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <label style={{ fontSize: 13, color: MUTED, display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                <input type="checkbox" checked={inv.taxEnabled} onChange={e => upd("taxEnabled", e.target.checked)} style={{ accentColor: ACCENT }} />
-                Tax (8%)
+                <input type="checkbox" checked={doc.taxEnabled} onChange={e => upd("taxEnabled", e.target.checked)} style={{ accentColor: ACCENT }} />
+                Tax ({Math.round(TAX_RATE * 100)}%)
               </label>
               <span style={{ fontSize: 13, color: MUTED, fontFamily: "monospace" }}>{formatCurrency(tax)}</span>
             </div>
             <div style={{ borderTop: `1px solid ${BORDER}`, marginTop: 12, paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontWeight: 700, color: TEXT }}>Total</span>
-              <span style={{ fontWeight: 800, fontSize: 22, color: ACCENT, fontFamily: "monospace" }}>{formatCurrency(total)}</span>
+              <span style={{ fontWeight: 800, fontSize: 24, color: ACCENT, fontFamily: "monospace" }}>{formatCurrency(total)}</span>
+            </div>
+
+            <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
+              <button onClick={emailPdf} disabled={saving} style={{ ...bigBtn(), ...fullBtn }}>📧 Email to Client</button>
+              <button onClick={openPdf} disabled={saving} style={{ ...btn("green"), ...fullBtn }}>📄 PDF / Print</button>
+              {isInv ? (
+                <button onClick={togglePaid} disabled={saving} style={{ ...btn(isPaid ? "ghost" : "green"), ...fullBtn }}>{isPaid ? "↩ Mark as Unpaid" : "✓ Mark as Paid"}</button>
+              ) : (
+                <>
+                  <button onClick={convertToInvoice} disabled={saving} style={{ ...btn("green"), ...fullBtn }}>🧾 Turn into Invoice</button>
+                  <button onClick={textClient} disabled={sending || saving} style={{ ...btn("secondary"), ...fullBtn }}>💬 {sending ? "Sending..." : "Text to Client"}</button>
+                </>
+              )}
+              <button onClick={() => save()} disabled={saving} style={{ ...btn("secondary"), ...fullBtn }}>{saving ? "Saving..." : "💾 Save"}</button>
             </div>
             <div style={{ marginTop: 14, padding: "10px 12px", background: BG, borderRadius: 8, fontSize: 12, color: MUTED }}>
-              📅 Due <strong style={{ color: TEXT }}>{formatDate(inv.dueDate)}</strong>
+              📅 {isInv ? "Due" : "Valid until"} <strong style={{ color: TEXT }}>{doc[dateKey] ? formatDate(doc[dateKey]) : "—"}</strong>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Phone: total and the two main buttons always in reach */}
+      <div className="cf-mobile-flex" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: CARD, borderTop: `1px solid ${BORDER}`, padding: "10px 12px calc(10px + env(safe-area-inset-bottom))", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 10, color: MUTED, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Total</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: ACCENT, fontFamily: "monospace" }}>{formatCurrency(total)}</div>
+        </div>
+        <button onClick={() => save()} disabled={saving} style={{ ...btn("secondary"), padding: "12px 14px" }}>{saving ? "…" : "💾 Save"}</button>
+        <button onClick={emailPdf} disabled={saving} style={{ ...bigBtn(), padding: "12px 16px" }}>📧 Email</button>
+      </div>
+
+      {toast && (
+        <div style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 90, zIndex: 40, background: "#064e3b", color: "#d1fae5", border: "1px solid #34d39955", borderRadius: 999, padding: "10px 18px", fontWeight: 700, fontSize: 14, boxShadow: "0 10px 30px rgba(0,0,0,0.4)" }}>{toast}</div>
+      )}
     </div>
   );
 }
@@ -600,18 +605,18 @@ async function loadDocs(): Promise<Doc[]> {
 }
 
 type Filter = "all" | "overdue" | "unpaid" | "paid" | "sent" | "draft";
+type TypeFilter = "all" | "invoice" | "estimate";
 
-function DocumentsTab({ onEditEstimate, onEditInvoice }: { onEditEstimate: (e: any) => void; onEditInvoice: (i: any) => void }) {
+function DocumentsTab({ onOpen, onNew }: { onOpen: (kind: DocKind, raw: any) => void; onNew: (kind: DocKind) => void }) {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
-  const [showInvoices, setShowInvoices] = useState(true);
-  const [showEstimates, setShowEstimates] = useState(true);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
   useEffect(() => { (async () => { setLoading(true); setDocs(await loadDocs()); setLoading(false); })(); }, []);
-  useEffect(() => { setPage(1); }, [filter, showInvoices, showEstimates, search]);
+  useEffect(() => { setPage(1); }, [filter, typeFilter, search]);
 
   const setPaid = async (doc: Doc, paid: boolean) => {
     const status = paid ? "paid" : "unpaid";
@@ -634,12 +639,12 @@ function DocumentsTab({ onEditEstimate, onEditInvoice }: { onEditEstimate: (e: a
     return true;
   };
 
-  const typeOk = (d: Doc) => (d.kind === "invoice" ? showInvoices : showEstimates);
+  const typeOk = (d: Doc) => typeFilter === "all" || d.kind === typeFilter;
   const q = search.trim().toLowerCase();
   const searchOk = (d: Doc) => !q || d.clientName.toLowerCase().includes(q) || (d.number || "").toLowerCase().includes(q);
 
   const counts: Record<Filter, number> = { all: 0, overdue: 0, unpaid: 0, paid: 0, sent: 0, draft: 0 };
-  for (const d of docs) for (const f of Object.keys(counts) as Filter[]) if (matchesFilter(d, f)) counts[f]++;
+  for (const d of docs) if (typeOk(d)) for (const f of Object.keys(counts) as Filter[]) if (matchesFilter(d, f)) counts[f]++;
 
   const filtered = docs.filter(d => matchesFilter(d, filter) && typeOk(d) && searchOk(d));
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -649,127 +654,181 @@ function DocumentsTab({ onEditEstimate, onEditInvoice }: { onEditEstimate: (e: a
   const totalAmt = filteredInvoices.reduce((s, d) => s + d.total, 0);
   const paidAmt = filteredInvoices.reduce((s, d) => s + d.paid, 0);
 
-  const FILTERS: { key: Filter; label: string; color: string }[] = [
-    { key: "all",     label: "All Documents", color: "#60a5fa" },
-    { key: "overdue", label: "Overdue",       color: "#f87171" },
-    { key: "unpaid",  label: "Unpaid",        color: "#fb923c" },
-    { key: "paid",    label: "Paid",          color: "#34d399" },
-    { key: "sent",    label: "Estimates Sent", color: "#a78bfa" },
-    { key: "draft",   label: "Drafts",        color: "#94a3b8" },
+  // The money at a glance, like InvoiceHome's summary
+  const invoices = docs.filter(d => d.kind === "invoice");
+  const sum = (list: Doc[]) => list.reduce((s, d) => s + d.total, 0);
+  const unpaidList = invoices.filter(d => d.status !== "paid");
+  const overdueList = invoices.filter(d => d.overdue);
+  const paidList = invoices.filter(d => d.status === "paid");
+  const openEstimates = docs.filter(d => d.kind === "estimate" && (d.status === "draft" || d.status === "sent" || d.status === "viewed"));
+  const STATS = [
+    { label: "Waiting to be paid", value: sum(unpaidList), sub: `${unpaidList.length} invoice${unpaidList.length === 1 ? "" : "s"}`, color: "#fb923c", go: () => { setTypeFilter("invoice"); setFilter("unpaid"); } },
+    { label: "Overdue", value: sum(overdueList), sub: `${overdueList.length} invoice${overdueList.length === 1 ? "" : "s"}`, color: "#f87171", go: () => { setTypeFilter("invoice"); setFilter("overdue"); } },
+    { label: "Paid", value: sum(paidList), sub: `${paidList.length} invoice${paidList.length === 1 ? "" : "s"}`, color: "#34d399", go: () => { setTypeFilter("invoice"); setFilter("paid"); } },
+    { label: "Open estimates", value: sum(openEstimates), sub: `${openEstimates.length} estimate${openEstimates.length === 1 ? "" : "s"}`, color: "#a78bfa", go: () => { setTypeFilter("estimate"); setFilter("all"); } },
   ];
 
+  const FILTERS: { key: Filter; label: string; color: string; types: TypeFilter[] }[] = [
+    { key: "all",     label: "All",            color: "#60a5fa", types: ["all", "invoice", "estimate"] },
+    { key: "unpaid",  label: "Unpaid",         color: "#fb923c", types: ["all", "invoice"] },
+    { key: "overdue", label: "Overdue",        color: "#f87171", types: ["all", "invoice"] },
+    { key: "paid",    label: "Paid",           color: "#34d399", types: ["all", "invoice"] },
+    { key: "sent",    label: "Estimates sent", color: "#a78bfa", types: ["all", "estimate"] },
+    { key: "draft",   label: "Drafts",         color: "#94a3b8", types: ["all", "estimate"] },
+  ];
+  const visibleFilters = FILTERS.filter(f => f.types.includes(typeFilter));
+
+  const open = (d: Doc) => onOpen(d.kind, { ...d.raw });
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
   const th = (align: "left" | "right" = "left"): React.CSSProperties => ({ padding: "10px 14px", textAlign: align, fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" });
+  const small: React.CSSProperties = { ...btn("ghost"), padding: "5px 10px", fontSize: 12, textDecoration: "none" };
 
   return (
     <div>
-      {/* Status filters with counts */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-        {FILTERS.map(f => {
+      {/* Money at a glance */}
+      <div className="cf-stats" style={{ marginBottom: 18 }}>
+        {STATS.map(s => (
+          <button key={s.label} onClick={s.go} className="cf-card-tap" style={{ textAlign: "left", cursor: "pointer", fontFamily: "inherit", background: CARD, border: `1px solid ${BORDER}`, borderTop: `3px solid ${s.color}`, borderRadius: 12, padding: "14px 16px", color: TEXT, minWidth: 0 }}>
+            <div style={{ fontSize: 11, color: MUTED, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>{s.label}</div>
+            <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "monospace", color: s.color, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{loading ? "…" : formatCurrency(s.value)}</div>
+            <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{loading ? " " : s.sub}</div>
+          </button>
+        ))}
+      </div>
+
+      {/* Invoices / Estimates switch + search */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+        <div style={{ display: "flex", background: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: 3 }}>
+          {([["all", "All"], ["invoice", "Invoices"], ["estimate", "Estimates"]] as [TypeFilter, string][]).map(([k, label]) => (
+            <button key={k} onClick={() => { setTypeFilter(k); if (!FILTERS.find(f => f.key === filter)!.types.includes(k)) setFilter("all"); }} style={{
+              background: typeFilter === k ? ACCENT : "transparent", color: typeFilter === k ? "#000" : MUTED,
+              border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit",
+            }}>{label}</button>
+          ))}
+        </div>
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍 Search customer or number" style={{ ...iS(), width: 280, maxWidth: "100%", padding: "10px 12px", fontSize: 14 }} />
+      </div>
+
+      {/* Status filters */}
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 12 }}>
+        {visibleFilters.map(f => {
           const active = filter === f.key;
           return (
             <button key={f.key} onClick={() => setFilter(f.key)} style={{
-              display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", fontFamily: "inherit",
+              display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0,
               background: active ? PRIMARY : CARD, color: active ? TEXT : MUTED,
-              border: `1px solid ${active ? ACCENT : BORDER}`, borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: active ? 700 : 500,
+              border: `1px solid ${active ? ACCENT : BORDER}`, borderRadius: 999, padding: "6px 12px", fontSize: 13, fontWeight: active ? 700 : 500,
             }}>
               {f.label}
-              <span style={{ background: f.color, color: "#000", borderRadius: 10, padding: "1px 8px", fontSize: 11, fontWeight: 800 }}>{counts[f.key]}</span>
+              <span style={{ background: f.color, color: "#000", borderRadius: 10, padding: "0 7px", fontSize: 11, fontWeight: 800 }}>{counts[f.key]}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Type checkboxes + search */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-        <div style={{ display: "flex", gap: 18 }}>
-          {[
-            { label: "Invoice", checked: showInvoices, set: setShowInvoices },
-            { label: "Estimate", checked: showEstimates, set: setShowEstimates },
-          ].map(c => (
-            <label key={c.label} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: MUTED, cursor: "pointer" }}>
-              <input type="checkbox" checked={c.checked} onChange={e => c.set(e.target.checked)} style={{ accentColor: ACCENT }} />
-              {c.label}
-            </label>
-          ))}
-        </div>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search customer or number…" style={{ ...iS(), width: 260, maxWidth: "100%" }} />
-      </div>
-
-      {/* Document list */}
       <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, overflow: "hidden" }}>
         {loading ? (
-          <div style={{ padding: 60, textAlign: "center", color: MUTED }}>Loading...</div>
+          <div style={{ padding: 60, textAlign: "center", color: MUTED }}>Loading your documents…</div>
         ) : filtered.length === 0 ? (
-          <div style={{ padding: 60, textAlign: "center", color: MUTED }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>📄</div>
-            <div style={{ fontWeight: 600, color: TEXT, marginBottom: 6 }}>{docs.length === 0 ? "No documents yet" : "Nothing matches this filter"}</div>
-            {docs.length === 0 && <div style={{ fontSize: 13 }}>Use the + buttons above to create your first invoice or estimate.</div>}
+          <div style={{ padding: "48px 20px", textAlign: "center", color: MUTED }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>{docs.length === 0 ? "👋" : "🔍"}</div>
+            <div style={{ fontWeight: 700, fontSize: 17, color: TEXT, marginBottom: 6 }}>{docs.length === 0 ? "Let's make your first one" : "Nothing matches"}</div>
+            <div style={{ fontSize: 14, marginBottom: 18 }}>{docs.length === 0 ? "Create an estimate to quote a job, or an invoice to get paid." : "Try a different search or filter."}</div>
+            {docs.length === 0 ? (
+              <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+                <button onClick={() => onNew("estimate")} style={bigBtn()}>📝 New Estimate</button>
+                <button onClick={() => onNew("invoice")} style={{ ...btn("green"), padding: "12px 20px", fontSize: 15 }}>🧾 New Invoice</button>
+              </div>
+            ) : (
+              <button onClick={() => { setSearch(""); setFilter("all"); setTypeFilter("all"); }} style={btn("ghost")}>Show everything</button>
+            )}
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 680 }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
-                  <th style={th()}>Customer</th>
-                  <th style={th()}>Document</th>
-                  <th style={th()}>Number</th>
-                  <th style={th()}>Date</th>
-                  <th style={th("right")}>Paid</th>
-                  <th style={th("right")}>Total</th>
-                  <th style={th("right")}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map(d => (
-                  <tr key={`${d.kind}-${d.id}`}
-                    onClick={() => d.kind === "estimate" ? onEditEstimate({ ...d.raw }) : onEditInvoice({ ...d.raw })}
-                    style={{ borderBottom: `1px solid ${BG}`, cursor: "pointer" }}
-                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = BG}
-                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
-                    <td style={{ padding: "12px 14px", fontWeight: 600, fontSize: 14, color: TEXT, maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {d.clientName || <span style={{ color: MUTED }}>No customer</span>}
-                    </td>
-                    <td style={{ padding: "12px 14px", fontSize: 13, color: MUTED, whiteSpace: "nowrap" }}>
-                      <span style={{ marginRight: 8 }}>{d.kind === "invoice" ? "Invoice" : "Estimate"}</span>
-                      <Badge status={d.overdue ? "overdue" : d.status} />
-                    </td>
-                    <td style={{ padding: "12px 14px", fontWeight: 700, color: ACCENT, fontSize: 13 }}>{d.number}</td>
-                    <td style={{ padding: "12px 14px", fontSize: 13, color: MUTED, whiteSpace: "nowrap" }}>{d.date ? formatDate(d.date) : "—"}</td>
-                    <td style={{ padding: "12px 14px", textAlign: "right", fontFamily: "monospace", fontSize: 13, color: d.paid > 0 ? "#34d399" : MUTED }}>
-                      {d.kind === "invoice" ? formatCurrency(d.paid) : "—"}
-                    </td>
-                    <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 700, fontFamily: "monospace", fontSize: 14, color: TEXT }}>{formatCurrency(d.total)}</td>
-                    <td style={{ padding: "12px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
-                      <a href={`/doc?kind=${d.kind}&id=${d.id}`} onClick={e => e.stopPropagation()} style={{ ...btn("ghost"), padding: "4px 10px", fontSize: 12, textDecoration: "none", marginRight: 6 }}>📄 PDF</a>
-                      {d.kind === "invoice" && (d.status === "paid"
-                        ? <button onClick={e => { e.stopPropagation(); setPaid(d, false); }} style={{ ...btn("ghost"), padding: "4px 10px", fontSize: 12 }}>Undo Paid</button>
-                        : <button onClick={e => { e.stopPropagation(); setPaid(d, true); }} style={{ ...btn("green"), padding: "4px 10px", fontSize: 12 }}>✓ Mark Paid</button>)}
-                    </td>
+          <>
+            {/* Computer: table */}
+            <div className="cf-desktop" style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
+                    <th style={th()}>Customer</th>
+                    <th style={th()}>Number</th>
+                    <th style={th()}>Status</th>
+                    <th style={th()}>Date</th>
+                    <th style={th("right")}>Total</th>
+                    <th style={th("right")}></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {shown.map(d => (
+                    <tr key={`${d.kind}-${d.id}`} className="cf-row" onClick={() => open(d)} style={{ borderBottom: `1px solid ${BG}`, cursor: "pointer" }}>
+                      <td style={{ padding: "13px 14px", fontWeight: 600, fontSize: 14, color: TEXT, maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {d.clientName || <span style={{ color: MUTED }}>No customer</span>}
+                      </td>
+                      <td style={{ padding: "13px 14px", whiteSpace: "nowrap" }}>
+                        <div style={{ fontWeight: 700, color: ACCENT, fontSize: 13 }}>{d.number}</div>
+                        <div style={{ fontSize: 11, color: MUTED }}>{d.kind === "invoice" ? "Invoice" : "Estimate"}</div>
+                      </td>
+                      <td style={{ padding: "13px 14px" }}><Badge status={d.overdue ? "overdue" : d.status} /></td>
+                      <td style={{ padding: "13px 14px", fontSize: 13, color: MUTED, whiteSpace: "nowrap" }}>{d.date ? formatDate(d.date) : "—"}</td>
+                      <td style={{ padding: "13px 14px", textAlign: "right", fontWeight: 700, fontFamily: "monospace", fontSize: 14, color: TEXT }}>{formatCurrency(d.total)}</td>
+                      <td style={{ padding: "13px 14px", textAlign: "right", whiteSpace: "nowrap" }} onClick={stop}>
+                        <a href={`/doc?kind=${d.kind}&id=${d.id}&email=1`} title="Email to client" style={{ ...small, marginRight: 6 }}>📧 Email</a>
+                        <a href={`/doc?kind=${d.kind}&id=${d.id}`} title="PDF / Print" style={{ ...small, marginRight: 6 }}>📄 PDF</a>
+                        {d.kind === "invoice" && (d.status === "paid"
+                          ? <button onClick={() => setPaid(d, false)} style={small}>Undo paid</button>
+                          : <button onClick={() => setPaid(d, true)} style={{ ...small, ...btn("green"), padding: "5px 10px", fontSize: 12 }}>✓ Paid</button>)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Phone: cards */}
+            <div className="cf-mobile">
+              {shown.map(d => (
+                <div key={`m-${d.kind}-${d.id}`} onClick={() => open(d)} className="cf-card-tap" style={{ padding: "14px 14px 12px", borderBottom: `1px solid ${BG}`, cursor: "pointer" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.clientName || "No customer"}</div>
+                      <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>
+                        <span style={{ color: ACCENT, fontWeight: 700 }}>{d.number}</span> · {d.kind === "invoice" ? "Invoice" : "Estimate"} · {d.date ? formatDate(d.date) : "—"}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                      <div style={{ fontWeight: 800, fontFamily: "monospace", fontSize: 16, color: TEXT }}>{formatCurrency(d.total)}</div>
+                      <div style={{ marginTop: 4 }}><Badge status={d.overdue ? "overdue" : d.status} /></div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 10 }} onClick={stop}>
+                    <a href={`/doc?kind=${d.kind}&id=${d.id}&email=1`} style={{ ...small, flex: 1, justifyContent: "center" }}>📧 Email</a>
+                    <a href={`/doc?kind=${d.kind}&id=${d.id}`} style={{ ...small, flex: 1, justifyContent: "center" }}>📄 PDF</a>
+                    {d.kind === "invoice" && (d.status === "paid"
+                      ? <button onClick={() => setPaid(d, false)} style={{ ...small, flex: 1, justifyContent: "center" }}>Undo paid</button>
+                      : <button onClick={() => setPaid(d, true)} style={{ ...small, ...btn("green"), padding: "5px 10px", fontSize: 12, flex: 1, justifyContent: "center" }}>✓ Paid</button>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
-        {/* Totals, like InvoiceHome's footer */}
-        {!loading && filtered.length > 0 && (
-          <div style={{ borderTop: `1px solid ${BORDER}`, padding: "14px 16px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+        {!loading && filtered.length > 0 && filteredInvoices.length > 0 && (
+          <div style={{ borderTop: `1px solid ${BORDER}`, padding: "14px 16px", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
             {[
               { label: "Total", value: totalAmt, color: TEXT },
-              { label: "Paid Amount", value: paidAmt, color: "#34d399" },
-              { label: "Balance Due", value: totalAmt - paidAmt, color: ACCENT },
+              { label: "Paid", value: paidAmt, color: "#34d399" },
+              { label: "Balance due", value: totalAmt - paidAmt, color: ACCENT },
             ].map(t => (
-              <div key={t.label}>
+              <div key={t.label} style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t.label}</div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: t.color, fontFamily: "monospace" }}>{formatCurrency(t.value)}</div>
+                <div style={{ fontSize: 17, fontWeight: 800, color: t.color, fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis" }}>{formatCurrency(t.value)}</div>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Pagination */}
       {pages > 1 && (
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 16 }}>
           <button disabled={page === 1} onClick={() => setPage(p => p - 1)} style={{ ...btn("ghost"), opacity: page === 1 ? 0.4 : 1 }}>← Previous</button>
@@ -822,7 +881,7 @@ function ClientsTab() {
     <div>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
         <button onClick={() => setEditing(null)} style={{ background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 22, padding: 0 }}>←</button>
-        <div style={{ fontSize: 18, fontWeight: 700, color: TEXT }}>{editing === "new" ? "New Client" : "Edit Client"}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: TEXT }}>{editing === "new" ? "New Customer" : "Edit Customer"}</div>
       </div>
       <div style={{ maxWidth: 600 }}>
         <Section title="Client Info">
@@ -850,8 +909,8 @@ function ClientsTab() {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: TEXT }}>Clients <span style={{ fontSize: 13, color: MUTED, fontWeight: 400 }}>({clients.length})</span></div>
-        <button onClick={openNew} style={{ ...btn("primary"), fontSize: 14, padding: "10px 20px" }}>+ New Client</button>
+        <div style={{ fontSize: 24, fontWeight: 800, color: TEXT }}>Customers <span style={{ fontSize: 14, color: MUTED, fontWeight: 400 }}>({clients.length})</span></div>
+        <button onClick={openNew} style={{ ...btn("primary"), fontSize: 14, padding: "10px 20px" }}>+ New Customer</button>
       </div>
       <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, overflow: "hidden" }}>
         {loading ? (
@@ -859,15 +918,16 @@ function ClientsTab() {
         ) : clients.length === 0 ? (
           <div style={{ padding: 60, textAlign: "center", color: MUTED }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>👥</div>
-            <div style={{ fontWeight: 600, color: TEXT, marginBottom: 6 }}>No clients yet</div>
-            <button onClick={openNew} style={{ ...btn("primary"), margin: "20px auto 0" }}>+ Add First Client</button>
+            <div style={{ fontWeight: 600, color: TEXT, marginBottom: 6 }}>No customers yet</div>
+            <div style={{ fontSize: 13 }}>Add one here, or just type a new name on an invoice or estimate and it's saved for you.</div>
+            <button onClick={openNew} style={{ ...btn("primary"), margin: "20px auto 0" }}>+ Add First Customer</button>
           </div>
         ) : (
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${BORDER}` }}>
                 {["Name","Email","Phone","Address",""].map((h, i) => (
-                  <th key={i} style={{ padding: "10px 16px", textAlign: i >= 4 ? "right" : "left", fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em" }}>{h}</th>
+                  <th key={i} className={i === 1 || i === 3 ? "cf-desktop" : undefined} style={{ padding: "10px 16px", textAlign: i >= 4 ? "right" : "left", fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em" }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -877,11 +937,11 @@ function ClientsTab() {
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = BG}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "transparent"}>
                   <td style={{ padding: "14px 16px", fontWeight: 700, color: TEXT }}>{c.name}</td>
-                  <td style={{ padding: "14px 16px", fontSize: 13, color: MUTED }}>{c.email || "—"}</td>
+                  <td className="cf-desktop" style={{ padding: "14px 16px", fontSize: 13, color: MUTED }}>{c.email || "—"}</td>
                   <td style={{ padding: "14px 16px", fontSize: 13, color: MUTED }}>{c.phone || "—"}</td>
-                  <td style={{ padding: "14px 16px", fontSize: 13, color: MUTED }}>{c.address || "—"}</td>
+                  <td className="cf-desktop" style={{ padding: "14px 16px", fontSize: 13, color: MUTED }}>{c.address || "—"}</td>
                   <td style={{ padding: "14px 16px", textAlign: "right" }}>
-                    <button onClick={e => { e.stopPropagation(); handleDelete(c.id); }} style={{ ...btn("danger"), padding: "4px 10px", fontSize: 12 }}>Delete</button>
+                    <button onClick={e => { e.stopPropagation(); if (confirm(`Delete ${c.name} from your customers?`)) handleDelete(c.id); }} style={{ ...btn("danger"), padding: "4px 10px", fontSize: 12 }}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -1259,8 +1319,10 @@ type Tab = "documents" | "customers" | "reports" | "billing" | "admin";
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("documents");
-  const [editingEstimate, setEditingEstimate] = useState<any>(null);
-  const [editingInvoice, setEditingInvoice] = useState<any>(null);
+  const [editing, setEditing] = useState<{ kind: DocKind; doc: any } | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [listKey, setListKey] = useState(0);
   const [authChecked, setAuthChecked] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const [profile, setProfile] = useState<any>(null);
@@ -1318,42 +1380,93 @@ export default function App() {
 
   if (access.state === "locked") return <Paywall email={userEmail} />;
 
-  if (editingEstimate) return (
-    <EstimateEditor estimate={editingEstimate} onSave={() => { setEditingEstimate(null); setTab("documents"); }} onCancel={() => setEditingEstimate(null)} />
+  if (editing) return (
+    <DocEditor key={`${editing.kind}-${editing.doc.id}`} kind={editing.kind} initial={editing.doc}
+      onClose={() => { setEditing(null); setTab("documents"); setListKey(k => k + 1); }}
+      onOpenInvoice={inv => setEditing({ kind: "invoice", doc: inv })} />
   );
 
-  if (editingInvoice) return (
-    <InvoiceEditor invoice={editingInvoice} onDone={() => { setEditingInvoice(null); setTab("documents"); }} />
-  );
+  const startNew = async (kind: DocKind) => {
+    setNewOpen(false);
+    const base = kind === "invoice" ? defaultInvoice() : defaultEstimate();
+    setEditing({ kind, doc: { ...base, number: await nextNumber(kind), isNew: true } });
+  };
 
-  const createLinks = [
-    { label: "Invoice", onClick: async () => setEditingInvoice({ ...defaultInvoice(), number: await nextNumber("invoice"), isNew: true }) },
-    { label: "Estimate", onClick: async () => setEditingEstimate({ ...defaultEstimate(), number: await nextNumber("estimate"), isNew: true }) },
-    { label: "Customer", onClick: () => setTab("customers") },
+  const NAV: { key: Tab; label: string; icon: string }[] = [
+    { key: "documents", label: "Documents", icon: "📄" },
+    { key: "customers", label: "Customers", icon: "👥" },
+    { key: "reports", label: "Reports", icon: "📊" },
+    { key: "billing", label: "Billing", icon: "💳" },
+    ...(isAdmin ? [{ key: "admin" as Tab, label: "Admin", icon: "🛡️" }] : []),
   ];
+  const go = (t: Tab) => { setTab(t); setMenuOpen(false); setNewOpen(false); window.scrollTo(0, 0); };
+  const menuItem: React.CSSProperties = { display: "block", width: "100%", textAlign: "left", background: "none", border: "none", color: TEXT, padding: "11px 14px", fontSize: 14, cursor: "pointer", fontFamily: "inherit", textDecoration: "none", borderRadius: 8 };
 
   return (
     <div style={{ background: BG, minHeight: "100vh", fontFamily: "'Segoe UI', sans-serif", color: TEXT }}>
-      <div style={{ background: CARD, borderBottom: `1px solid ${BORDER}`, padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <Image src="/logo.png" alt="CotizaFlow" width={44} height={44} style={{ borderRadius: 10, objectFit: "contain" }} />
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>CotizaFlow</div>
-            <div style={{ fontSize: 11, color: ACCENT, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>{userEmail}</div>
+      <CfStyles />
+
+      {/* Top bar */}
+      <div style={{ position: "sticky", top: 0, zIndex: 20, background: CARD, borderBottom: `1px solid ${BORDER}` }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, minWidth: 0 }}>
+            <button onClick={() => go("documents")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0, color: TEXT, fontFamily: "inherit" }}>
+              <Image src="/logo.png" alt="CotizaFlow" width={36} height={36} style={{ borderRadius: 8, objectFit: "contain" }} />
+              <span style={{ fontSize: 17, fontWeight: 800 }}>CotizaFlow</span>
+            </button>
+            <nav className="cf-desktop" style={{ display: "flex", gap: 2 }}>
+              {NAV.map(n => (
+                <button key={n.key} onClick={() => go(n.key)} style={{
+                  background: tab === n.key ? BG : "transparent", color: tab === n.key ? ACCENT : MUTED,
+                  border: "none", borderRadius: 8, padding: "8px 12px", fontSize: 14, fontWeight: tab === n.key ? 700 : 500, cursor: "pointer", fontFamily: "inherit",
+                }}>{n.label}</button>
+              ))}
+              <a href="/studio#design" style={{ color: MUTED, textDecoration: "none", padding: "8px 12px", fontSize: 14 }}>Studio</a>
+            </nav>
           </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {/* Switch between the public homepage and the app */}
-          <div style={{ display: "flex", background: BG, border: `1px solid ${BORDER}`, borderRadius: 8, padding: 3 }}>
-            <a href="/" style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: MUTED, textDecoration: "none", borderRadius: 6, whiteSpace: "nowrap" }}>🏠 Home</a>
-            <a href="/studio#design" style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: MUTED, textDecoration: "none", borderRadius: 6, whiteSpace: "nowrap" }}>Studio</a>
-            <span style={{ padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "#000", background: ACCENT, borderRadius: 6, whiteSpace: "nowrap" }}>App</span>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+            <button onClick={() => { setNewOpen(o => !o); setMenuOpen(false); }} className="cf-desktop" style={{ ...bigBtn(), padding: "9px 18px" }}>+ New</button>
+            <button onClick={() => { setMenuOpen(o => !o); setNewOpen(false); }} aria-label="Account" style={{ width: 38, height: 38, borderRadius: "50%", background: PRIMARY, border: `1px solid ${BORDER}`, color: ACCENT, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" }}>
+              {(userEmail[0] || "?").toUpperCase()}
+            </button>
+
+            {menuOpen && (
+              <div style={{ position: "absolute", right: 0, top: 46, width: 240, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 6, boxShadow: "0 16px 40px rgba(0,0,0,0.45)", zIndex: 40 }}>
+                <div style={{ padding: "10px 14px", fontSize: 12, color: MUTED, borderBottom: `1px solid ${BORDER}`, marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis" }}>{userEmail}</div>
+                <button onClick={() => go("billing")} style={menuItem}>💳 Billing & plan</button>
+                {isAdmin && <button onClick={() => go("admin")} style={menuItem}>🛡️ Admin</button>}
+                <a href="/studio#design" style={menuItem}>🎨 CotizaFlow Studio</a>
+                <a href="/" style={menuItem}>🏠 CotizaFlow homepage</a>
+                <button onClick={async () => { await supabase.auth.signOut(); window.location.href = '/login'; }} style={{ ...menuItem, color: "#f87171" }}>Sign out</button>
+              </div>
+            )}
           </div>
-          <button onClick={async () => { await supabase.auth.signOut(); window.location.href = '/login'; }} style={{ ...btn("ghost"), fontSize: 12, whiteSpace: "nowrap" }}>Sign Out</button>
         </div>
       </div>
 
-      <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 16px 48px" }}>
+      {/* "+ New" choices */}
+      {newOpen && (
+        <div onClick={() => setNewOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 460, background: CARD, border: `1px solid ${BORDER}`, borderRadius: "18px 18px 0 0", padding: "18px 16px calc(18px + env(safe-area-inset-bottom))" }}>
+            <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 12 }}>Create something new</div>
+            {[
+              { icon: "📝", label: "New Estimate", sub: "Quote a job for a customer", on: () => startNew("estimate") },
+              { icon: "🧾", label: "New Invoice", sub: "Bill a customer and get paid", on: () => startNew("invoice") },
+              { icon: "👥", label: "New Customer", sub: "Add someone to your list", on: () => go("customers") },
+              { icon: "🎨", label: "Design in Studio", sub: "Draw the job, get the estimate", on: () => { window.location.href = "/studio#design"; } },
+            ].map(o => (
+              <button key={o.label} onClick={o.on} className="cf-card-tap" style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", background: BG, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "14px 16px", marginBottom: 8, cursor: "pointer", color: TEXT, fontFamily: "inherit" }}>
+                <span style={{ fontSize: 26 }}>{o.icon}</span>
+                <span><span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{o.label}</span><span style={{ fontSize: 12, color: MUTED }}>{o.sub}</span></span>
+              </button>
+            ))}
+            <button onClick={() => setNewOpen(false)} style={{ ...btn("ghost"), width: "100%", justifyContent: "center", marginTop: 4, padding: "11px" }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      <div className="cf-app-main" style={{ maxWidth: 1100, margin: "0 auto", padding: "22px 16px 48px" }}>
         <InstallTip />
         <EmailAnnouncement />
         {billingNote && (
@@ -1362,65 +1475,50 @@ export default function App() {
             <button onClick={() => setBillingNote("")} aria-label="Close" style={{ background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 18, padding: 0 }}>×</button>
           </div>
         )}
-        <BillingBanner access={access} onOpen={() => setTab("billing")} />
+        <BillingBanner access={access} onOpen={() => go("billing")} />
 
-        {/* What CotizaFlow can do: Studio up front, then quick actions */}
-        <a href="/studio#design" style={{
-          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, marginBottom: 14, padding: 18,
-          background: `linear-gradient(135deg, ${PRIMARY}, ${CARD})`, border: `1px solid ${ACCENT}55`, borderRadius: 14,
-          textDecoration: "none", color: TEXT, boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
-        }}>
-          <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-            <div style={{ display: "inline-block", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", color: "#000", background: ACCENT, borderRadius: 999, padding: "3px 10px", marginBottom: 10 }}>NEW</div>
-            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 6 }}>CotizaFlow Studio</div>
-            <div style={{ fontSize: 14, color: MUTED, lineHeight: 1.6, marginBottom: 14 }}>Draw the patio, concrete, walls and plantings. Studio counts every material and prices the job with your numbers, then shows your client the yard in 3D.</div>
-            <span style={{ display: "inline-block", background: ACCENT, color: "#000", fontWeight: 800, fontSize: 14, padding: "10px 18px", borderRadius: 8 }}>Open Studio →</span>
-          </div>
-          <div style={{ flex: "1 1 260px", maxWidth: 420, minWidth: 0 }}>
-            <Image src="/studio-preview.jpg" alt="CotizaFlow Studio drawing of a backyard patio with a live estimate" width={1860} height={1290} style={{ width: "100%", height: "auto", borderRadius: 10, border: `1px solid ${BORDER}`, display: "block" }} />
-          </div>
-        </a>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 24 }}>
-          {[
-            { icon: "📝", label: "New estimate", sub: "Quote a job", onClick: createLinks[1].onClick },
-            { icon: "🧾", label: "New invoice", sub: "Bill a client", onClick: createLinks[0].onClick },
-            { icon: "👥", label: "Customers", sub: "Your client list", onClick: () => setTab("customers") },
-            { icon: "📊", label: "Reports", sub: "What's coming in", onClick: () => setTab("reports") },
-          ].map(c => (
-            <button key={c.label} onClick={c.onClick} style={{
-              textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: TEXT,
-              background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "14px 16px",
-            }}>
-              <div style={{ fontSize: 22, marginBottom: 6 }}>{c.icon}</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: ACCENT }}>{c.label}</div>
-              <div style={{ fontSize: 12, color: MUTED }}>{c.sub}</div>
-            </button>
-          ))}
-        </div>
-
-        {/* Main tabs */}
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", borderBottom: `1px solid ${BORDER}`, marginBottom: 20 }}>
-          {([
-            { key: "documents", label: "📄 My Documents" },
-            { key: "customers", label: "👥 My Customers" },
-            { key: "reports",   label: "📊 My Reports" },
-            { key: "billing", label: "💳 Billing" },
-            ...(isAdmin ? [{ key: "admin", label: "🛡️ Admin" }] : []),
-          ] as { key: Tab; label: string }[]).map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)} style={{
-              background: tab === t.key ? CARD : "transparent", cursor: "pointer", fontFamily: "inherit",
-              border: `1px solid ${tab === t.key ? BORDER : "transparent"}`, borderBottom: tab === t.key ? `2px solid ${ACCENT}` : "2px solid transparent",
-              borderRadius: "8px 8px 0 0", padding: "10px 16px", fontSize: 14, fontWeight: tab === t.key ? 700 : 500,
-              color: tab === t.key ? ACCENT : MUTED, marginBottom: -1,
-            }}>{t.label}</button>
-          ))}
-        </div>
-
-        {tab === "documents" && <DocumentsTab onEditEstimate={setEditingEstimate} onEditInvoice={setEditingInvoice} />}
+        {tab === "documents" && (
+          <>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 800 }}>Documents</div>
+                <div style={{ fontSize: 13, color: MUTED }}>Your invoices and estimates in one place.</div>
+              </div>
+              <div className="cf-desktop" style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => startNew("estimate")} style={{ ...btn("green"), padding: "10px 16px" }}>📝 New Estimate</button>
+                <button onClick={() => startNew("invoice")} style={{ ...bigBtn(), padding: "10px 18px" }}>🧾 New Invoice</button>
+              </div>
+            </div>
+            <DocumentsTab key={listKey} onOpen={(kind, raw) => setEditing({ kind, doc: raw })} onNew={startNew} />
+            <a href="/studio#design" style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 20, padding: "14px 16px", background: `linear-gradient(135deg, ${PRIMARY}, ${CARD})`, border: `1px solid ${ACCENT}44`, borderRadius: 12, textDecoration: "none", color: TEXT }}>
+              <span style={{ fontSize: 26 }}>🎨</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 800, fontSize: 15 }}>CotizaFlow Studio</span>
+                <span style={{ fontSize: 13, color: MUTED }}>Draw the patio, walls and plantings. Studio counts the materials and prices the job.</span>
+              </span>
+              <span style={{ color: ACCENT, fontWeight: 800, whiteSpace: "nowrap" }}>Open →</span>
+            </a>
+          </>
+        )}
         {tab === "customers" && <ClientsTab />}
-        {tab === "reports" && <ReportsTab />}
+        {tab === "reports" && <><div style={{ fontSize: 24, fontWeight: 800, marginBottom: 16 }}>Reports</div><ReportsTab /></>}
         {tab === "billing" && <BillingTab access={access} />}
         {tab === "admin" && isAdmin && <AdminTab />}
+      </div>
+
+      {/* Phone: bottom tab bar, like a real app */}
+      <div className="cf-mobile-flex" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: CARD, borderTop: `1px solid ${BORDER}`, padding: "6px 6px calc(6px + env(safe-area-inset-bottom))", justifyContent: "space-around", alignItems: "center" }}>
+        {[NAV[0], NAV[1]].map(n => (
+          <button key={n.key} onClick={() => go(n.key)} style={{ flex: 1, background: "none", border: "none", color: tab === n.key ? ACCENT : MUTED, fontFamily: "inherit", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 700 }}>
+            <div style={{ fontSize: 20 }}>{n.icon}</div>{n.label}
+          </button>
+        ))}
+        <button onClick={() => { setNewOpen(true); setMenuOpen(false); }} aria-label="Create new" style={{ width: 58, height: 58, borderRadius: "50%", background: ACCENT, color: "#000", border: `4px solid ${BG}`, fontSize: 30, fontWeight: 700, lineHeight: 1, cursor: "pointer", marginTop: -26, boxShadow: "0 8px 20px rgba(245,166,35,0.35)" }}>+</button>
+        {[NAV[2], NAV[3]].map(n => (
+          <button key={n.key} onClick={() => go(n.key)} style={{ flex: 1, background: "none", border: "none", color: tab === n.key ? ACCENT : MUTED, fontFamily: "inherit", cursor: "pointer", padding: "6px 0", fontSize: 11, fontWeight: 700 }}>
+            <div style={{ fontSize: 20 }}>{n.icon}</div>{n.label}
+          </button>
+        ))}
       </div>
     </div>
   );
