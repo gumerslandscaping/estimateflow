@@ -44,9 +44,11 @@ export default function Landing() {
     if (!email || !password) { setError('Enter both email and password.'); return }
     if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
     setLoading(true)
-    const { error } = await supabase.auth.signUp({ email, password })
+    const { data, error } = await supabase.auth.signUp({ email, password })
     setLoading(false)
     if (error) { setError(error.message); return }
+    // Signed in right away: go straight to the app to start the free trial.
+    if (data.session) { window.location.href = '/dashboard'; return }
     setSubmitted(true)
   }
 
@@ -395,7 +397,7 @@ export default function Landing() {
             <div style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 40 }}>
               <div style={{ fontSize: 48, marginBottom: 16 }}>🏆</div>
               <div style={{ fontWeight: 900, fontSize: 24, color: TEXT, marginBottom: 8 }}>You're In.</div>
-              <div style={{ color: MUTED, fontSize: 15 }}>Your account is pending approval, which usually takes a few hours. Once it&apos;s approved, sign in to get started.</div>
+              <div style={{ color: MUTED, fontSize: 15 }}>Your 14-day free trial is ready. Check your email for a confirmation link, then sign in to get started.</div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 460, margin: "0 auto" }}>

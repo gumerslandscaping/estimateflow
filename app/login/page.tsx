@@ -16,11 +16,15 @@ export default function Login() {
     setMessage('')
 
     if (isSignup) {
-      const { error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({ email, password })
       if (error) {
         setMessage(error.message)
+      } else if (data.session) {
+        // Signed in right away: start the free trial in the app.
+        window.location.href = '/dashboard'
+        return
       } else {
-        setMessage('✅ Account created! Wait for admin approval before logging in.')
+        setMessage('✅ Account created! Check your email for a confirmation link, then sign in to start your 14-day free trial.')
       }
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -35,7 +39,7 @@ export default function Login() {
 
         if (!profile?.approved) {
           await supabase.auth.signOut()
-          setMessage('⏳ Your account is pending approval. Please wait.')
+          setMessage('This account has been paused. Email gumerslandscaping@gmail.com for help.')
         } else {
           // Came from "Go Pro" on the homepage? Land on the Billing tab.
           const next = new URLSearchParams(window.location.search).get('next')
