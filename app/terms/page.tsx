@@ -42,6 +42,16 @@ export default function TermsPage() {
         </p>
       </Section>
 
+      <Section title="Storing and backing up your data">
+        <p style={{ margin: 0 }}>
+          Your estimates, invoices and customer information are saved online with our hosting provider, so you can reach them from any device
+          after you sign in. We take reasonable steps to keep your data safe, but we can&apos;t promise that the Service will never be
+          interrupted or that data can always be recovered if it is lost, deleted or damaged. You are responsible for keeping your own copies
+          of anything important, for example by downloading or printing the PDF of each estimate and invoice you send. The Service may
+          sometimes be unavailable for maintenance, updates or reasons outside our control.
+        </p>
+      </Section>
+
       <Section title="Contacting your customers">
         <p style={{ margin: 0 }}>
           When you send estimates, invoices or text messages through CotizaFlow, you are the sender. You agree to contact only people who have agreed to hear
