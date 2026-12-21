@@ -3,7 +3,7 @@
 import { supabase } from '../../lib/supabase'
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import MarketPanel from "./MarketPanel";
+import MarketPanel from "../components/MarketPanel";
 
 const OWNER_EMAIL = "gumerslandscaping@gmail.com";
 
@@ -1343,14 +1343,37 @@ export default function App() {
         )}
         <BillingBanner access={access} onOpen={() => setTab("billing")} />
 
-        {/* Create bar: green + then document types, like InvoiceHome */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 24 }}>
-          <span style={{ width: 30, height: 30, borderRadius: "50%", background: "#22c55e", color: "#000", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 900, lineHeight: 1 }}>+</span>
-          {createLinks.map((l, i) => (
-            <span key={l.label} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              {i > 0 && <span style={{ color: BORDER }}>·</span>}
-              <button onClick={l.onClick} style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", color: ACCENT, fontSize: 16, fontWeight: 700, padding: 0 }}>{l.label}</button>
-            </span>
+        {/* What CotizaFlow can do: Studio up front, then quick actions */}
+        <a href="/studio#design" style={{
+          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, marginBottom: 14, padding: 18,
+          background: `linear-gradient(135deg, ${PRIMARY}, ${CARD})`, border: `1px solid ${ACCENT}55`, borderRadius: 14,
+          textDecoration: "none", color: TEXT, boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
+        }}>
+          <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+            <div style={{ display: "inline-block", fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", color: "#000", background: ACCENT, borderRadius: 999, padding: "3px 10px", marginBottom: 10 }}>NEW</div>
+            <div style={{ fontSize: 24, fontWeight: 800, marginBottom: 6 }}>CotizaFlow Studio</div>
+            <div style={{ fontSize: 14, color: MUTED, lineHeight: 1.6, marginBottom: 14 }}>Draw the patio, concrete, walls and plantings. Studio counts every material and prices the job with your numbers, then shows your client the yard in 3D.</div>
+            <span style={{ display: "inline-block", background: ACCENT, color: "#000", fontWeight: 800, fontSize: 14, padding: "10px 18px", borderRadius: 8 }}>Open Studio →</span>
+          </div>
+          <div style={{ flex: "1 1 260px", maxWidth: 420, minWidth: 0 }}>
+            <Image src="/studio-preview.jpg" alt="CotizaFlow Studio drawing of a backyard patio with a live estimate" width={1860} height={1290} style={{ width: "100%", height: "auto", borderRadius: 10, border: `1px solid ${BORDER}`, display: "block" }} />
+          </div>
+        </a>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 24 }}>
+          {[
+            { icon: "📝", label: "New estimate", sub: "Quote a job", onClick: createLinks[1].onClick },
+            { icon: "🧾", label: "New invoice", sub: "Bill a client", onClick: createLinks[0].onClick },
+            { icon: "👥", label: "Customers", sub: "Your client list", onClick: () => setTab("customers") },
+            { icon: "📊", label: "Reports", sub: "What's coming in", onClick: () => setTab("reports") },
+          ].map(c => (
+            <button key={c.label} onClick={c.onClick} style={{
+              textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: TEXT,
+              background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "14px 16px",
+            }}>
+              <div style={{ fontSize: 22, marginBottom: 6 }}>{c.icon}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: ACCENT }}>{c.label}</div>
+              <div style={{ fontSize: 12, color: MUTED }}>{c.sub}</div>
+            </button>
           ))}
         </div>
 

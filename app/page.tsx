@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { supabase } from '../lib/supabase'
+import MarketPanel from './components/MarketPanel'
 
 export default function Landing() {
   const [email, setEmail] = useState('')
@@ -156,6 +157,12 @@ export default function Landing() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section aria-label="Markets" style={{ position: "relative", zIndex: 1, padding: "0 24px 60px" }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+          <MarketPanel />
         </div>
       </section>
 
