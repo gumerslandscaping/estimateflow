@@ -11,7 +11,7 @@ _Last updated: October 24, 2026_
 - **Home / App switcher**, logo favicon, founder page at `/about`, and structured data for Google, including the Gumers Landscaping service area.
 
 ## Still to do
-- [ ] Confirm the **data security SQL** (each user only sees their own records) was run in Supabase
+- [x] **Data security** is on in Supabase (checked Dec 21, 2026): every table has row level security, and each user only sees their own records
 - [ ] Run the **logo upload storage SQL** in Supabase (public `logos` bucket and policies)
 - [ ] **Emails to clients**: verify a domain in Resend, then set `RESEND_FROM` in Vercel
 - [ ] **Stripe live mode**: activate the account, recreate the product, and swap `sk_test_` for `sk_live_` in Vercel (also set `STRIPE_PRICE_ID` to the live price)
