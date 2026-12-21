@@ -257,7 +257,8 @@ function EstimateEditor({ estimate, onSave, onCancel }: { estimate: any; onSave:
     setSending(true);
     try {
       await handleSave("sent");
-      const res = await fetch('/api/send-estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimate: est }) });
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/send-estimate', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ estimate: est }) });
       if (!res.ok) throw new Error();
       alert('Email sent! ✅');
     } catch { alert('Error sending email.'); }
