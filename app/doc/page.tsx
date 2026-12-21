@@ -410,6 +410,7 @@ export default function DocumentPage() {
       setEmailTo(d.clientEmail)
       setEmailSubject(`${word} ${d.number} from ${startBiz.name || 'us'}`)
       setEmailMsg(`Hi ${d.clientName || 'there'},\n\nPlease find your ${word.toLowerCase()} ${d.number} attached.\n\nThank you for your business!\n${startBiz.name || ''}`)
+      if (params.get('email') === '1') setEmailOpen(true)
     })()
   }, [])
 
@@ -528,13 +529,14 @@ export default function DocumentPage() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button onClick={() => setEmailOpen(true)} disabled={!!busy} style={{ ...uiBtn('primary'), padding: '11px 20px', fontSize: 15, fontWeight: 800, boxShadow: '0 0 0 3px rgba(245,166,35,0.25)' }}>📧 Email to Client</button>
           <select value={tpl} onChange={e => chooseTemplate(e.target.value as TemplateKey)} style={{ ...inputStyle, width: 'auto', padding: '8px 10px' }}>
             {(Object.keys(TEMPLATES) as TemplateKey[]).map(k => <option key={k} value={k}>{TEMPLATES[k].label}</option>)}
           </select>
           <button onClick={() => setShowBiz(s => !s)} style={uiBtn()}>🎨 Customize</button>
           <button onClick={() => window.print()} style={uiBtn('green')}>🖨️ Print</button>
           <button onClick={downloadPdf} disabled={!!busy} style={uiBtn('green')}>{busy === 'pdf' ? 'Making PDF…' : '⬇️ Download PDF'}</button>
-          <button onClick={() => setEmailOpen(true)} disabled={!!busy} style={uiBtn('primary')}>📧 Email PDF</button>
+
         </div>
       </div>
 
@@ -645,7 +647,7 @@ export default function DocumentPage() {
         <div className="cf-noprint" onClick={() => !busy && setEmailOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: UI.card, border: `1px solid ${UI.border}`, borderRadius: 14, padding: 22, width: '100%', maxWidth: 480 }}>
             <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 4 }}>Email this {doc.kind}</div>
-            <div style={{ fontSize: 12, color: UI.muted, marginBottom: 14 }}>The PDF ({filename}) is attached automatically.</div>
+            <div style={{ fontSize: 12, color: UI.muted, marginBottom: 14 }}>The PDF ({filename}) is attached automatically. It sends from invoices@cotizaflow.com, and your client&apos;s replies go to {biz.email || 'your email'}.</div>
             <div style={{ display: 'grid', gap: 10 }}>
               <input value={emailTo} onChange={e => setEmailTo(e.target.value)} placeholder="client@email.com" type="email" style={inputStyle} />
               <input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} placeholder="Subject" style={inputStyle} />

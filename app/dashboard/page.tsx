@@ -148,6 +148,11 @@ function btn(variant: string): React.CSSProperties {
   return base;
 }
 
+// The main call-to-action button (Email to Client)
+function bigBtn(): React.CSSProperties {
+  return { ...btn("primary"), padding: "12px 22px", fontSize: 15, fontWeight: 800, boxShadow: "0 0 0 3px rgba(245,166,35,0.25)" };
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 20, marginBottom: 16 }}>
@@ -251,17 +256,8 @@ function EstimateEditor({ estimate, onSave, onCancel }: { estimate: any; onSave:
     if (await handleSave(est.status, true)) window.location.href = `/doc?kind=estimate&id=${est.id}`;
   };
 
-  const handleEmail = async () => {
-    if (!est.clientEmail) { alert('Add client email first!'); return; }
-    setSending(true);
-    try {
-      await handleSave("sent");
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch('/api/send-estimate', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ estimate: est }) });
-      if (!res.ok) throw new Error();
-      alert('Email sent! ✅');
-    } catch { alert('Error sending email.'); }
-    setSending(false);
+  const emailPdf = async () => {
+    if (await handleSave("sent", true)) window.location.href = `/doc?kind=estimate&id=${est.id}&email=1`;
   };
 
   const handleSMS = async () => {
@@ -322,7 +318,7 @@ function EstimateEditor({ estimate, onSave, onCancel }: { estimate: any; onSave:
           <button onClick={() => handleSave("draft")} disabled={saving} style={btn("secondary")}>{saving ? "Saving..." : "Save Draft"}</button>
           <button onClick={openPdf} disabled={saving} style={btn("green")}>📄 PDF / Print</button>
           <button onClick={convertToInvoice} style={btn("green")}>🧾 Convert to Invoice</button>
-          <button onClick={handleEmail} disabled={sending} style={btn("green")}>📧 {sending ? "Sending..." : "Email"}</button>
+          <button onClick={emailPdf} disabled={saving} style={bigBtn()}>📧 Email to Client</button>
           <button onClick={handleSMS} disabled={sending} style={btn("primary")}>💬 {sending ? "Sending..." : "Text"}</button>
         </div>
       </div>
@@ -376,7 +372,7 @@ function EstimateEditor({ estimate, onSave, onCancel }: { estimate: any; onSave:
               <span style={{ fontWeight: 800, fontSize: 22, color: ACCENT, fontFamily: "monospace" }}>{formatCurrency(total)}</span>
             </div>
             <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-              <button onClick={handleEmail} disabled={sending} style={{ ...btn("green"), width: "100%", justifyContent: "center" }}>📧 Email Client</button>
+              <button onClick={emailPdf} disabled={saving} style={{ ...bigBtn(), width: "100%", justifyContent: "center" }}>📧 Email to Client</button>
               <button onClick={handleSMS} disabled={sending} style={{ ...btn("primary"), width: "100%", justifyContent: "center" }}>💬 Text Client</button>
               <button onClick={convertToInvoice} style={{ ...btn("secondary"), width: "100%", justifyContent: "center" }}>🧾 Convert to Invoice</button>
               <button onClick={() => handleSave("draft")} disabled={saving} style={{ ...btn("ghost"), width: "100%", justifyContent: "center" }}>{saving ? "Saving..." : "Save Draft"}</button>
@@ -436,6 +432,10 @@ function InvoiceEditor({ invoice, onDone }: { invoice: any; onDone: () => void }
     if (await handleSave(inv.status, true)) window.location.href = `/doc?kind=invoice&id=${inv.id}`;
   };
 
+  const emailPdf = async () => {
+    if (await handleSave(inv.status, true)) window.location.href = `/doc?kind=invoice&id=${inv.id}&email=1`;
+  };
+
   const isPaid = inv.status === "paid";
 
   return (
@@ -453,6 +453,7 @@ function InvoiceEditor({ invoice, onDone }: { invoice: any; onDone: () => void }
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button onClick={onDone} style={btn("ghost")}>Discard</button>
           <button onClick={() => handleSave(inv.status)} disabled={saving} style={btn("secondary")}>{saving ? "Saving..." : "Save"}</button>
+          <button onClick={emailPdf} disabled={saving} style={bigBtn()}>📧 Email to Client</button>
           <button onClick={openPdf} disabled={saving} style={btn("green")}>📄 PDF / Print</button>
           {isPaid
             ? <button onClick={() => handleSave("unpaid")} disabled={saving} style={btn("ghost")}>Mark Unpaid</button>
@@ -1215,6 +1216,26 @@ function BillingTab({ access }: { access: Access }) {
   );
 }
 
+// One-time banner telling contractors they can email invoices and estimates straight to clients.
+function EmailAnnouncement() {
+  const KEY = "cf-email-announce-v1";
+  const [show, setShow] = useState(false);
+  useEffect(() => { try { setShow(!localStorage.getItem(KEY)); } catch { setShow(true); } }, []);
+  if (!show) return null;
+  const close = () => { try { localStorage.setItem(KEY, "1"); } catch {} setShow(false); };
+  return (
+    <div style={{ position: "relative", display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", background: `linear-gradient(135deg, ${PRIMARY}, ${CARD})`, border: `1px solid ${ACCENT}55`, borderRadius: 14, padding: "18px 44px 18px 20px", marginBottom: 20 }}>
+      <div style={{ fontSize: 30, lineHeight: 1 }}>📧</div>
+      <div style={{ flex: "1 1 260px" }}>
+        <div style={{ fontSize: 11, fontWeight: 800, color: ACCENT, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4 }}>New</div>
+        <div style={{ fontWeight: 800, fontSize: 17, color: TEXT, marginBottom: 4 }}>Email invoices and estimates straight to your clients</div>
+        <div style={{ fontSize: 13, color: MUTED, lineHeight: 1.5 }}>Open any invoice or estimate and tap <strong style={{ color: TEXT }}>📧 Email to Client</strong>. Your client gets a professional email with the PDF attached, from invoices@cotizaflow.com, and their replies come straight to you.</div>
+      </div>
+      <button onClick={close} aria-label="Close" style={{ position: "absolute", top: 10, right: 12, background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 20, padding: 0 }}>×</button>
+    </div>
+  );
+}
+
 function Paywall({ email }: { email: string }) {
   return (
     <div style={{ background: BG, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'Segoe UI', sans-serif", color: TEXT }}>
@@ -1334,6 +1355,7 @@ export default function App() {
 
       <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 16px 48px" }}>
         <InstallTip />
+        <EmailAnnouncement />
         {billingNote && (
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, background: PRIMARY, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "10px 14px", marginBottom: 20, fontSize: 13, color: TEXT }}>
             <span>{billingNote}</span>
