@@ -112,6 +112,11 @@ export default function Login() {
           >
             {isSignup ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
           </button>
+          {isSignup && (
+            <p style={{ fontSize: 12, color: MUTED, margin: "10px 0 0" }}>
+              By signing up, you agree to our <a href="/terms" style={{ color: MUTED }}>Terms</a> and <a href="/privacy" style={{ color: MUTED }}>Privacy Policy</a>.
+            </p>
+          )}
         </div>
       </div>
     </div>

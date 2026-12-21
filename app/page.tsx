@@ -425,6 +425,9 @@ export default function Landing() {
               </button>
             </div>
           )}
+          <p style={{ fontSize: 12, color: MUTED, marginTop: 14 }}>
+            By signing up, you agree to our <a href="/terms" style={{ color: MUTED }}>Terms of Service</a> and <a href="/privacy" style={{ color: MUTED }}>Privacy Policy</a>.
+          </p>
         </div>
       </section>
 
@@ -437,6 +440,8 @@ export default function Landing() {
         <div style={{ color: MUTED, fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}>
           <a href="/studio" style={{ color: MUTED, textDecoration: "none" }}>CotizaFlow Studio</a>
           <a href="/about" style={{ color: MUTED, textDecoration: "none" }}>About the Founder</a>
+          <a href="/privacy" style={{ color: MUTED, textDecoration: "none" }}>Privacy</a>
+          <a href="/terms" style={{ color: MUTED, textDecoration: "none" }}>Terms</a>
           <span>© 2026 CotizaFlow. All rights reserved.</span>
         </div>
       </footer>
