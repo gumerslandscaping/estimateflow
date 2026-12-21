@@ -100,63 +100,112 @@ export default function Landing() {
         </div>
       </nav>
 
-      <section style={{ position: "relative", zIndex: 1, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "120px 24px 80px" }}>
-        <div style={{ maxWidth: 900 }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            background: "rgba(245,166,35,0.08)", border: `1px solid rgba(245,166,35,0.25)`,
-            borderRadius: 100, padding: "6px 18px", marginBottom: 32
-          }}>
-            <div style={{ width: 6, height: 6, borderRadius: "50%", background: GOLD, boxShadow: `0 0 8px ${GOLD}` }} />
-            <span style={{ fontSize: 12, color: GOLD, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Built by a real business owner</span>
+      <style>{`
+        .cf-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; max-width: 1240px; width: 100%; text-align: left; }
+        .cf-hero .cf-row { justify-content: flex-start; }
+        .cf-h1 { font-size: 64px; }
+        @media (max-width: 960px) {
+          .cf-hero { grid-template-columns: minmax(0, 1fr); text-align: center; gap: 40px; }
+          .cf-hero .cf-row { justify-content: center; }
+          .cf-hero .cf-lead { margin-left: auto !important; margin-right: auto !important; }
+          .cf-h1 { font-size: 46px; }
+        }
+        .cf-shot:hover { transform: translateY(-4px); }
+      `}</style>
+
+      <section style={{ position: "relative", zIndex: 1, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "130px 24px 70px" }}>
+        <div className="cf-hero">
+          <div>
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              background: "rgba(245,166,35,0.08)", border: `1px solid rgba(245,166,35,0.25)`,
+              borderRadius: 100, padding: "6px 18px", marginBottom: 28
+            }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: GOLD, boxShadow: `0 0 8px ${GOLD}` }} />
+              <span style={{ fontSize: 12, color: GOLD, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Built by a real business owner</span>
+            </div>
+
+            <h1 className="cf-h1" style={{ fontWeight: 900, lineHeight: 1.03, marginBottom: 8, letterSpacing: "-0.04em", color: TEXT }}>
+              The World Is
+            </h1>
+            <h1 className="cf-h1" style={{
+              fontWeight: 900, lineHeight: 1.03, marginBottom: 24, letterSpacing: "-0.04em",
+              background: `linear-gradient(135deg, ${GOLD} 0%, #ffd166 50%, ${GOLD} 100%)`,
+              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+            }}>
+              Yours to Take.
+            </h1>
+
+            <p className="cf-lead" style={{ fontSize: 19, color: MUTED, maxWidth: 560, margin: "0 0 14px", lineHeight: 1.7 }}>
+              Estimating and invoicing software built for landscapers and the trades. Send professional estimates and invoices in minutes, from your phone, anywhere, anytime.
+            </p>
+            <p className="cf-lead" style={{ fontSize: 15, color: MUTED, maxWidth: 540, margin: "0 0 18px", lineHeight: 1.7 }}>
+              AI-powered pricing. PDF invoices by email or text. Know who&apos;s paid and who hasn&apos;t. Built by <span style={{ color: GOLD, fontWeight: 600 }}>Elvis @ Gumers Landscaping</span> — for people who work hard and want to look the part.
+            </p>
+            <a href="/studio" className="cf-lead" style={{ display: "flex", alignItems: "center", gap: 12, maxWidth: 540, margin: "0 0 32px", padding: "12px 16px",
+              borderRadius: 12, border: `1px solid rgba(245,166,35,0.3)`, background: "rgba(245,166,35,0.06)", textDecoration: "none", textAlign: "left" }}>
+              <span style={{ flex: "none", fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#000", background: GOLD, borderRadius: 999, padding: "3px 9px" }}>NEW</span>
+              <span style={{ fontSize: 14, color: TEXT, lineHeight: 1.5 }}><b style={{ color: GOLD }}>CotizaFlow Studio</b> · draw the patio, concrete and walls, and the estimate builds from your drawing. With a 3D view for your client.</span>
+            </a>
+
+            <div className="cf-row" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 44 }}>
+              <a href="#signup" style={{
+                background: `linear-gradient(135deg, ${GOLD}, #ffd166)`,
+                color: "#000", padding: "16px 34px", borderRadius: 10,
+                fontWeight: 900, fontSize: 16, textDecoration: "none",
+                boxShadow: `0 0 40px rgba(245,166,35,0.35), 0 4px 20px rgba(0,0,0,0.5)`,
+                letterSpacing: "0.02em"
+              }}>Start Free Trial →</a>
+              <a href="/studio" style={{
+                background: "rgba(245,166,35,0.08)", color: GOLD,
+                padding: "16px 30px", borderRadius: 10,
+                fontWeight: 800, fontSize: 16, textDecoration: "none",
+                border: `1px solid rgba(245,166,35,0.45)`
+              }}>Try Studio</a>
+              <a href="#how" style={{
+                background: "transparent", color: MUTED,
+                padding: "16px 26px", borderRadius: 10,
+                fontWeight: 600, fontSize: 16, textDecoration: "none",
+                border: `1px solid ${BORDER}`
+              }}>See How It Works</a>
+            </div>
+
+            <div className="cf-row" style={{ display: "flex", gap: 40, flexWrap: "wrap" }}>
+              {[
+                { value: `$${count.toLocaleString()}`, label: "Estimated in beta" },
+                { value: "< 3min", label: "To send an estimate" },
+                { value: "100%", label: "Built by real owners" },
+              ].map((s, i) => (
+                <div key={i}>
+                  <div style={{ fontSize: 30, fontWeight: 900, color: GOLD, letterSpacing: "-0.02em" }}>{s.value}</div>
+                  <div style={{ fontSize: 12, color: MUTED, marginTop: 4, letterSpacing: "0.06em", textTransform: "uppercase" }}>{s.label}</div>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <h1 style={{ fontSize: 72, fontWeight: 900, lineHeight: 1.05, marginBottom: 12, letterSpacing: "-0.04em", color: TEXT }}>
-            The World Is
-          </h1>
-          <h1 style={{
-            fontSize: 72, fontWeight: 900, lineHeight: 1.05, marginBottom: 24, letterSpacing: "-0.04em",
-            background: `linear-gradient(135deg, ${GOLD} 0%, #ffd166 50%, ${GOLD} 100%)`,
-            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-          }}>
-            Yours to Take.
-          </h1>
-
-          <p style={{ fontSize: 20, color: MUTED, maxWidth: 580, margin: "0 auto 16px", lineHeight: 1.7 }}>
-            Estimating and invoicing software built for landscapers and the trades. Send professional estimates and invoices in minutes, from your phone, anywhere, anytime.
-          </p>
-          <p style={{ fontSize: 15, color: MUTED, maxWidth: 500, margin: "0 auto 48px", lineHeight: 1.7 }}>
-            AI-powered pricing. PDF invoices by email or text. Know who&apos;s paid and who hasn&apos;t. Built by <span style={{ color: GOLD, fontWeight: 600 }}>Elvis @ Gumers Landscaping</span> — for people who work hard and want to look the part.
-          </p>
-
-          <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap", marginBottom: 64 }}>
-            <a href="#signup" style={{
-              background: `linear-gradient(135deg, ${GOLD}, #ffd166)`,
-              color: "#000", padding: "16px 40px", borderRadius: 10,
-              fontWeight: 900, fontSize: 16, textDecoration: "none",
-              boxShadow: `0 0 40px rgba(245,166,35,0.35), 0 4px 20px rgba(0,0,0,0.5)`,
-              letterSpacing: "0.02em"
-            }}>Start Free Trial →</a>
-            <a href="#how" style={{
-              background: "transparent", color: MUTED,
-              padding: "16px 40px", borderRadius: 10,
-              fontWeight: 600, fontSize: 16, textDecoration: "none",
-              border: `1px solid ${BORDER}`
-            }}>See How It Works</a>
-          </div>
-
-          <div style={{ display: "flex", gap: 48, justifyContent: "center", flexWrap: "wrap" }}>
-            {[
-              { value: `$${count.toLocaleString()}`, label: "Estimated in beta" },
-              { value: "< 3min", label: "To send an estimate" },
-              { value: "100%", label: "Built by real owners" },
-            ].map((s, i) => (
-              <div key={i} style={{ textAlign: "center" }}>
-                <div style={{ fontSize: 32, fontWeight: 900, color: GOLD, letterSpacing: "-0.02em" }}>{s.value}</div>
-                <div style={{ fontSize: 12, color: MUTED, marginTop: 4, letterSpacing: "0.06em", textTransform: "uppercase" }}>{s.label}</div>
+          <a href="/studio" className="cf-shot" aria-label="Open CotizaFlow Studio" style={{ position: "relative", display: "block", textDecoration: "none", transition: "transform .3s" }}>
+            <div aria-hidden style={{ position: "absolute", inset: "-30px", background: "radial-gradient(closest-side, rgba(245,166,35,0.18), transparent)", pointerEvents: "none" }} />
+            <div style={{ position: "relative", borderRadius: 18, padding: 1, background: `linear-gradient(135deg, ${GOLD}, ${BORDER} 40%, ${BORDER} 70%, ${GOLD}88)`, boxShadow: "0 40px 90px rgba(0,0,0,0.55)" }}>
+              <div style={{ borderRadius: 17, overflow: "hidden", background: "#0b170b" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", borderBottom: `1px solid ${BORDER}` }}>
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#ff5f57" }} />
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#febc2e" }} />
+                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#28c840" }} />
+                  <span style={{ marginLeft: 10, fontSize: 12, color: MUTED }}>cotizaflow.com/studio</span>
+                </div>
+                <Image src="/studio-preview.jpg" alt="CotizaFlow Studio: a backyard drawing with a herringbone paver patio, plant beds and a retaining wall, next to a live estimate" width={1860} height={1290} priority style={{ width: "100%", height: "auto", display: "block" }} />
               </div>
-            ))}
-          </div>
+            </div>
+            <div style={{ position: "absolute", left: -18, bottom: "16%", background: "rgba(13,31,13,0.95)", border: `1px solid rgba(245,166,35,0.4)`, borderRadius: 12, padding: "10px 14px", boxShadow: "0 12px 30px rgba(0,0,0,0.5)", textAlign: "left" }}>
+              <div style={{ fontSize: 18, fontWeight: 900, color: GOLD }}>320 sq ft</div>
+              <div style={{ fontSize: 12, color: MUTED }}>herringbone patio, sample</div>
+            </div>
+            <div style={{ position: "absolute", right: -14, top: "18%", background: "rgba(13,31,13,0.95)", border: `1px solid rgba(61,255,138,0.35)`, borderRadius: 12, padding: "10px 14px", boxShadow: "0 12px 30px rgba(0,0,0,0.5)", textAlign: "left" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#3dff8a" }}>Materials counted</div>
+              <div style={{ fontSize: 12, color: MUTED }}>base · sand · pavers · labor</div>
+            </div>
+          </a>
         </div>
       </section>
 
