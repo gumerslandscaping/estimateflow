@@ -27,6 +27,21 @@ export const metadata: Metadata = {
   },
 }
 
+const STORY = [
+  "My parents grew up in Mexico with very little. They came from extremely humble beginnings, and everything they built, they built with their own hands. That's the foundation this business stands on.",
+  "My father, Gumer, began his career in landscaping two decades ago, working alongside George at the Cutting Edge in Palatine. On weekends he took on side jobs, and I was right there beside him, starting at just 12 years old. My mother worked alongside us, and when my three sisters were young, they pitched in too. Gumers Landscaping wasn't built by one man. It was built by a family that refused to quit.",
+  "When COVID hit in 2020, I made a decision to raise my discipline. I started boxing in freezing temperatures and going to the gym every single day to train my mind as much as my body, preparing myself mentally for what was ahead. I started working 16-hour days and 90-hour weeks, and I kept that pace all the way until 2025 without taking a single day off. I worked full time at the Cutting Edge, part time at The Home Depot, and side jobs every weekend, all while earning my Associate of Arts degree in 2021.",
+  "Then in 2022, everything changed. My father was gravely injured and couldn't work for the year. It was one of the toughest moments of my life. I had a spot waiting for me at college, but walking away from my family is not something my character allows, so I stepped up and vowed never to give up. Knowing that God was with me, and knowing that there are people out there who have been through far worse, gave me a sense of duty. Out of respect for everyone who is suffering, I kept going, and the discipline I had built carried me through. My mother stepped back in to help me, just like she did when we were kids. Even from his wheelchair at the time, my father never stopped guiding me through the work. I admire his work ethic, and I see it as my duty to carry on what we built together.",
+  "I have faith that God will continue to give us grace through our hard work and dedication, and I will never give up on my family, just as they never gave up on me. I established Gumers Landscaping in 2024, and I'm proud to carry my father's name and my family's legacy forward with hard work and integrity. Every day, that same work ethic goes into CotizaFlow.",
+]
+
+const PHOTOS = [
+  { src: '/story/elvis-teran.jpg', alt: 'Elvis Teran, owner of Gumers Landscaping and founder of CotizaFlow', caption: 'Elvis Teran' },
+  { src: '/story/elvis-and-father.jpg', alt: 'Elvis Teran with his father Gumer', caption: 'Elvis and his father, Gumer' },
+  { src: '/story/mother-and-father-2022.jpg', alt: "Elvis's mother pushing his father in a wheelchair in 2022", caption: "2022: my mother by my father's side after his injury" },
+  { src: '/story/father-at-work.jpg', alt: 'Gumer trimming hedges on a landscaping job', caption: 'My father, Gumer, at work' },
+]
+
 const GOLD = '#f5a623'
 const BG = '#0d1f0d'
 const CARD = '#152615'
@@ -70,7 +85,7 @@ const personJsonLd = {
       alternateName: 'E',
       jobTitle: 'Owner of Gumers Landscaping and Founder of CotizaFlow',
       url: 'https://cotizaflow.com/about',
-      image: 'https://cotizaflow.com/icon-512.png',
+      image: 'https://cotizaflow.com/story/elvis-teran.jpg',
       homeLocation: { '@type': 'City', name: 'Palatine', containedInPlace: { '@type': 'State', name: 'Illinois' } },
       worksFor: [{ '@id': 'https://cotizaflow.com/about#gumers-landscaping' }, { '@id': 'https://cotizaflow.com/#org' }],
       owns: [{ '@id': 'https://cotizaflow.com/about#gumers-landscaping' }, { '@id': 'https://cotizaflow.com/#org' }],
@@ -124,6 +139,25 @@ export default function AboutPage() {
             With CotizaFlow, contractors can send professional estimates and invoices in minutes from their phone, turn an estimate into an invoice with one tap, and see who has paid at a glance. Elvis uses it every day at Gumers Landscaping, and he built it to help other hardworking business owners do the same.
           </p>
         </div>
+
+        <section style={{ marginTop: 48 }}>
+          <div style={{ fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 12 }}>My Story</div>
+          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', lineHeight: 1.15, margin: '0 0 24px' }}>Built on my father&apos;s name</h2>
+          <div style={{ display: 'grid', gap: 18, fontSize: 17, lineHeight: 1.8, color: MUTED }}>
+            {STORY.map((p, i) => <p key={i} style={{ margin: 0 }}>{p}</p>)}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14, marginTop: 32 }}>
+            {PHOTOS.map(ph => (
+              <figure key={ph.src} style={{ margin: 0 }}>
+                <img src={ph.src} alt={ph.alt} loading="lazy" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', objectPosition: 'top', borderRadius: 12, border: `1px solid ${BORDER}`, display: 'block' }} />
+                <figcaption style={{ fontSize: 13, color: MUTED, marginTop: 8, lineHeight: 1.4 }}>{ph.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p style={{ margin: '28px 0 0', fontWeight: 700, color: TEXT }}>
+            — <span style={{ color: GOLD }}>Elvis Teran</span>, Owner of Gumers Landscaping · Founder of CotizaFlow
+          </p>
+        </section>
 
         <section style={{ marginTop: 40, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: 24 }}>
           <h2 style={{ fontSize: 13, color: GOLD, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', margin: '0 0 12px' }}>
