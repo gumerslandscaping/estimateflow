@@ -86,6 +86,7 @@ export default function Landing() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <a href="/studio" style={{ color: GOLD, fontSize: 14, textDecoration: "none", fontWeight: 700 }}>Studio</a>
           {loggedIn
             ? <a href="/dashboard" style={{ color: TEXT, fontSize: 14, textDecoration: "none", fontWeight: 700 }}>Open App →</a>
             : <a href="/login" style={{ color: MUTED, fontSize: 14, textDecoration: "none", fontWeight: 500 }}>Sign In</a>}
@@ -235,6 +236,34 @@ export default function Landing() {
         </div>
       </section>
 
+      <section id="studio" style={{ position: "relative", zIndex: 1, padding: "100px 24px" }}>
+        <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+          <div style={{ textAlign: "center", marginBottom: 40 }}>
+            <div style={{ fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 16 }}>New · CotizaFlow Studio</div>
+            <h2 style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.03em", marginBottom: 16, color: TEXT }}>Draw the Yard.<br /><span style={{ color: GOLD }}>Get the Estimate.</span></h2>
+            <p style={{ fontSize: 17, color: MUTED, maxWidth: 640, margin: "0 auto", lineHeight: 1.7 }}>Sketch paver patios, concrete, retaining walls and plantings. Studio counts the pavers, base, sand, block and labor at your prices, then shows your client the finished yard in 3D.</p>
+          </div>
+          <a href="/studio" style={{ display: "block", borderRadius: 16, overflow: "hidden", border: `1px solid ${BORDER}`, boxShadow: "0 30px 80px rgba(0,0,0,0.45)" }}>
+            <Image src="/studio-preview.jpg" alt="CotizaFlow Studio: a backyard drawing with a herringbone paver patio, plant beds and a retaining wall, next to a live estimate" width={1860} height={1290} style={{ width: "100%", height: "auto", display: "block" }} />
+          </a>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 2, marginTop: 32 }}>
+            {[
+              { title: "Pavers and walls", desc: "Any size, pattern and color. Base, setting bed, joint sand and wall block counted for you." },
+              { title: "Concrete", desc: "Broom, stamped or exposed aggregate. Colors, borders, curbing and steps, priced by the yard." },
+              { title: "Your numbers", desc: "Your prices, your markup, your own formulas. Every estimate uses them." },
+            ].map((f, i) => (
+              <div key={i} style={{ padding: 24, background: CARDGREEN, border: `1px solid ${BORDER}` }}>
+                <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8, color: TEXT }}>{f.title}</div>
+                <div style={{ fontSize: 14, color: MUTED, lineHeight: 1.7 }}>{f.desc}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ textAlign: "center", marginTop: 36 }}>
+            <a href="/studio" style={{ background: `linear-gradient(135deg, ${GOLD}, #ffd166)`, color: "#000", padding: "14px 32px", borderRadius: 8, fontWeight: 800, fontSize: 15, textDecoration: "none", display: "inline-block" }}>Try Studio →</a>
+          </div>
+        </div>
+      </section>
+
       <section style={{ position: "relative", zIndex: 1, padding: "100px 24px" }}>
         <div style={{ maxWidth: 760, margin: "0 auto", textAlign: "center" }}>
           <div style={{ fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 16 }}>Who It's Built For</div>
@@ -350,6 +379,7 @@ export default function Landing() {
           <span style={{ color: MUTED, fontSize: 13 }}>by Gumers Landscaping</span>
         </div>
         <div style={{ color: MUTED, fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <a href="/studio" style={{ color: MUTED, textDecoration: "none" }}>CotizaFlow Studio</a>
           <a href="/about" style={{ color: MUTED, textDecoration: "none" }}>About the Founder</a>
           <span>© 2026 CotizaFlow. All rights reserved.</span>
         </div>
