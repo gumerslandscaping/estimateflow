@@ -3,7 +3,6 @@
 import { supabase } from '../../lib/supabase'
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import MarketPanel from "../components/MarketPanel";
 
 const OWNER_EMAIL = "gumerslandscaping@gmail.com";
 
@@ -1335,7 +1334,6 @@ export default function App() {
 
       <div style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 16px 48px" }}>
         <InstallTip />
-        <MarketPanel />
         {billingNote && (
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, background: PRIMARY, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "10px 14px", marginBottom: 20, fontSize: 13, color: TEXT }}>
             <span>{billingNote}</span>
