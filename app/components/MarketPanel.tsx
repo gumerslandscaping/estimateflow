@@ -168,7 +168,7 @@ export default function MarketPanel() {
         <div style={{ padding: "6px 6px 0", position: "relative" }}>
           <TVWidget
             src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js"
-            height={narrow ? 440 : 470}
+            height={narrow ? 520 : 560}
             config={{
               colorTheme: "dark",
               dateRange: "1D",
@@ -178,7 +178,7 @@ export default function MarketPanel() {
               showSymbolLogo: true,
               showFloatingTooltip: true,
               width: "100%",
-              height: "100%",
+              height: narrow ? 520 : 560,
               plotLineColorGrowing: "rgba(61, 255, 138, 1)",
               plotLineColorFalling: "rgba(255, 82, 82, 1)",
               gridLineColor: "rgba(42, 74, 42, 0.4)",
