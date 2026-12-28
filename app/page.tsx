@@ -8,6 +8,8 @@ import MarketPanel from './components/MarketPanel'
 export default function Landing() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPw, setConfirmPw] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -41,14 +43,18 @@ export default function Landing() {
 
   const handleSignup = async () => {
     setError('')
-    if (!email || !password) { setError('Enter both email and password.'); return }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
+    const e = email.trim()
+    if (!/^\S+@\S+\.\S+$/.test(e)) { setError('Enter a valid email address.'); return }
+    if (password.length < 8) { setError('Your password needs at least 8 characters.'); return }
+    if (password !== confirmPw) { setError("The passwords don't match. Type the same password in both boxes."); return }
     setLoading(true)
-    const { data, error } = await supabase.auth.signUp({ email, password })
+    const { data, error } = await supabase.auth.signUp({ email: e, password, options: { emailRedirectTo: `${window.location.origin}/login?confirmed=1` } })
     setLoading(false)
     if (error) { setError(error.message); return }
-    // Signed in right away: go straight to the app to start the free trial.
-    if (data.session) { window.location.href = '/dashboard'; return }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setError('An account with this email already exists. Sign in instead.'); return
+    }
+    setEmail(e)
     setSubmitted(true)
   }
 
@@ -395,27 +401,36 @@ export default function Landing() {
           </p>
           {submitted ? (
             <div style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 40 }}>
-              <div style={{ fontSize: 48, marginBottom: 16 }}>🏆</div>
-              <div style={{ fontWeight: 900, fontSize: 24, color: TEXT, marginBottom: 8 }}>You're In.</div>
-              <div style={{ color: MUTED, fontSize: 15 }}>Your 14-day free trial is ready. Check your email for a confirmation link, then sign in to get started.</div>
+              <div style={{ fontSize: 48, marginBottom: 16 }}>📬</div>
+              <div style={{ fontWeight: 900, fontSize: 24, color: TEXT, marginBottom: 8 }}>Check your email</div>
+              <div style={{ color: MUTED, fontSize: 15, lineHeight: 1.6 }}>We sent a confirmation link to <strong style={{ color: GOLD }}>{email}</strong>. Tap <strong style={{ color: TEXT }}>Confirm your email</strong> in that message to activate your account and start your 14-day free trial. Don&apos;t see it? Check your spam folder.</div>
+              <a href="/login" style={{ display: "inline-block", marginTop: 18, color: GOLD, fontWeight: 700, fontSize: 14 }}>Need a new link? Go to sign in →</a>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 460, margin: "0 auto" }}>
-              <input
-                type="email"
-                placeholder="your@email.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 8, color: TEXT, padding: "16px 20px", fontSize: 15, fontFamily: "inherit", outline: "none" }}
-              />
-              <input
-                type="password"
-                placeholder="Create a password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleSignup()}
-                style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 8, color: TEXT, padding: "16px 20px", fontSize: 15, fontFamily: "inherit", outline: "none" }}
-              />
+              <input type="email" placeholder="your@email.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}
+                style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 8, color: TEXT, padding: "16px 20px", fontSize: 15, fontFamily: "inherit", outline: "none" }} />
+              {[
+                { v: password, set: setPassword, ph: "Create a password (8+ characters)" },
+                { v: confirmPw, set: setConfirmPw, ph: "Confirm password" },
+              ].map((f, i) => (
+                <div key={i} style={{ position: "relative" }}>
+                  <input type={showPw ? "text" : "password"} placeholder={f.ph} autoComplete="new-password" value={f.v} onChange={e => f.set(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleSignup()}
+                    style={{ background: CARDGREEN, border: `1px solid ${BORDER}`, borderRadius: 8, color: TEXT, padding: "16px 20px", fontSize: 15, fontFamily: "inherit", outline: "none", width: "100%", boxSizing: "border-box", paddingRight: 52 }} />
+                  <button type="button" onClick={() => setShowPw(s => !s)} aria-label={showPw ? "Hide password" : "Show password"}
+                    style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: showPw ? GOLD : MUTED, padding: 8, lineHeight: 0 }}>
+                    {showPw
+                      ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                      : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>}
+                  </button>
+                </div>
+              ))}
+              {confirmPw.length > 0 && (
+                <div style={{ fontSize: 12, fontWeight: 600, textAlign: "left", color: confirmPw === password ? "#34d399" : "#f87171" }}>
+                  {confirmPw === password ? "✓ Passwords match" : "✕ Passwords don't match yet"}
+                </div>
+              )}
               {error && <div style={{ color: "#f87171", fontSize: 13 }}>{error}</div>}
               <button onClick={handleSignup} disabled={loading} style={{
                 background: `linear-gradient(135deg, ${GOLD}, #ffd166)`,
@@ -425,6 +440,7 @@ export default function Landing() {
               }}>
                 {loading ? "Creating account..." : "Get Access →"}
               </button>
+              <div style={{ fontSize: 13, color: MUTED }}>Already have an account? <a href="/login" style={{ color: GOLD, fontWeight: 700 }}>Sign in</a></div>
             </div>
           )}
           <p style={{ fontSize: 12, color: MUTED, marginTop: 14 }}>
