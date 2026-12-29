@@ -567,6 +567,7 @@ export default function DocumentPage() {
       const startBiz = savedBiz ? { ...EMPTY_BUSINESS, ...savedBiz } : (user.email === OWNER_EMAIL ? OWNER_DEFAULT : EMPTY_BUSINESS)
       setBiz(startBiz)
       if (meta.template && meta.template in TEMPLATES) setTpl(meta.template)
+      if (!meta.layoutPicked) setShowLayouts(true)
       if (meta.custom) setCustom({ ...DEFAULT_CUSTOM, ...meta.custom })
       setUserId(user.id)
       if (!startBiz.name) setShowBiz(true)
@@ -610,7 +611,11 @@ export default function DocumentPage() {
     return true
   }
 
-  const chooseTemplate = (k: TemplateKey) => { setTpl(k); saveSettings(biz, k) }
+  const chooseTemplate = async (k: TemplateKey) => {
+    setTpl(k)
+    await saveSettings(biz, k)
+    supabase.auth.updateUser({ data: { layoutPicked: true } })
+  }
 
   // Shrink the picture in the browser, then store it in the public "logos" bucket under the user's id.
   const uploadLogo = async (file: File) => {
@@ -724,7 +729,7 @@ export default function DocumentPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button onClick={() => setEmailOpen(true)} disabled={!!busy} style={{ ...uiBtn('primary'), padding: '11px 20px', fontSize: 15, fontWeight: 800, boxShadow: '0 0 0 3px rgba(245,166,35,0.25)' }}>📧 Email to Client</button>
-          <button onClick={() => setShowLayouts(v => !v)} style={uiBtn(showLayouts ? 'primary' : 'ghost')}>🖼️ Layouts</button>
+          <button onClick={() => setShowLayouts(v => !v)} style={{ ...uiBtn(showLayouts ? 'primary' : 'green'), padding: '10px 16px', fontSize: 14, border: `1px solid ${UI.accent}` }}>🖼️ {showLayouts ? 'Hide layouts' : `Layout: ${TEMPLATES[tpl].label.replace(/^Bold( Banner| Split)?:\s*/, '')}`} ▾</button>
           <button onClick={() => setShowBiz(s => !s)} style={uiBtn()}>🎨 Customize</button>
           <button onClick={() => window.print()} style={uiBtn('green')}>🖨️ Print</button>
           <button onClick={downloadPdf} disabled={!!busy} style={uiBtn('green')}>{busy === 'pdf' ? 'Making PDF…' : '⬇️ Download PDF'}</button>
@@ -830,7 +835,13 @@ export default function DocumentPage() {
       {/* Layout picker */}
       {showLayouts && (
         <div className="cf-noprint" style={{ maxWidth: 1000, margin: '20px auto 0', padding: '0 16px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Choose a layout</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: UI.text }}>🖼️ Pick your invoice layout</div>
+              <div style={{ fontSize: 13, color: UI.muted }}>Tap one to see it below. Your choice is saved for every invoice and estimate.</div>
+            </div>
+            <button onClick={() => setShowLayouts(false)} style={uiBtn('primary')}>Done</button>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
             {(Object.keys(TEMPLATES) as TemplateKey[]).map(k => {
               const T = TEMPLATES[k]
