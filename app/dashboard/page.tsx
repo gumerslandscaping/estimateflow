@@ -1329,7 +1329,7 @@ function Paywall({ email }: { email: string }) {
   return (
     <div style={{ background: BG, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'Segoe UI', sans-serif", color: TEXT }}>
       <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 36, maxWidth: 440, width: "100%", textAlign: "center" }}>
-        <Image src="/logo.png" alt="CotizaFlow" width={64} height={64} style={{ borderRadius: 12, objectFit: "contain", display: "block", margin: "0 auto 14px" }} />
+        <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={64} height={64} style={{ borderRadius: 12, objectFit: "contain", display: "block", margin: "0 auto 14px" }} />
         <div style={{ fontSize: 24, fontWeight: 900, marginBottom: 8 }}>Your free trial has ended</div>
         <div style={{ fontSize: 14, color: MUTED, lineHeight: 1.6, marginBottom: 24 }}>
           Subscribe to CotizaFlow Pro for {PRICE_LABEL} to keep sending estimates and invoices. Everything you made is saved and waiting.
@@ -1440,8 +1440,11 @@ export default function App() {
         <div style={{ maxWidth: 1100, margin: "0 auto", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18, minWidth: 0 }}>
             <button onClick={() => go("documents")} style={{ display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", cursor: "pointer", padding: 0, color: TEXT, fontFamily: "inherit" }}>
-              <Image src="/logo.png" alt="CotizaFlow" width={36} height={36} style={{ borderRadius: 8, objectFit: "contain" }} />
-              <span style={{ fontSize: 17, fontWeight: 800 }}>CotizaFlow</span>
+              <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={36} height={36} style={{ borderRadius: 8, objectFit: "contain" }} />
+              <span style={{ textAlign: "left", lineHeight: 1.1 }}>
+                <span style={{ display: "block", fontSize: 17, fontWeight: 800 }}>CotizaFlow</span>
+                <span style={{ display: "block", fontSize: 9, color: MUTED, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Built by Gumers Landscaping</span>
+              </span>
             </button>
             <nav className="cf-desktop" style={{ display: "flex", gap: 2 }}>
               {NAV.map(n => (

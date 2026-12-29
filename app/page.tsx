@@ -92,10 +92,10 @@ export default function Landing() {
         transition: "all 0.3s ease"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Image src="/logo.png" alt="CotizaFlow" width={40} height={40} style={{ borderRadius: 8, objectFit: "contain" }} />
+          <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={40} height={40} style={{ borderRadius: 8, objectFit: "contain" }} />
           <div>
             <div style={{ fontSize: 20, fontWeight: 900, background: `linear-gradient(135deg, ${TEXT} 0%, ${GOLD} 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>CotizaFlow</div>
-            <div style={{ fontSize: 9, color: GOLD, fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>by Gumers Landscaping</div>
+            <div style={{ fontSize: 9, color: GOLD, fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase" }}>Built by Gumers Landscaping</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -455,9 +455,9 @@ export default function Landing() {
 
       <footer style={{ position: "relative", zIndex: 1, borderTop: `1px solid ${BORDER}`, padding: "32px 48px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Image src="/logo.png" alt="CotizaFlow" width={28} height={28} style={{ borderRadius: 6, objectFit: "contain" }} />
+          <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={28} height={28} style={{ borderRadius: 6, objectFit: "contain" }} />
           <span style={{ fontWeight: 800, color: TEXT }}>CotizaFlow</span>
-          <span style={{ color: MUTED, fontSize: 13 }}>by Gumers Landscaping</span>
+          <span style={{ color: MUTED, fontSize: 13 }}>Built by Gumers Landscaping</span>
         </div>
         <div style={{ color: MUTED, fontSize: 13, display: "flex", gap: 16, flexWrap: "wrap" }}>
           <a href="/studio" style={{ color: MUTED, textDecoration: "none" }}>CotizaFlow Studio</a>

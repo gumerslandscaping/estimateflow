@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     description: "Palatine, IL business owner serving Chicago's Northwest Suburbs. Owner of Gumers Landscaping and founder of CotizaFlow.",
     url: 'https://cotizaflow.com/about',
     type: 'profile',
-    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'Gumers Landscaping logo' }],
+    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'CotizaFlow logo' }],
   },
 }
 
@@ -110,8 +110,8 @@ export default function AboutPage() {
 
       <nav style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 24px', borderBottom: `1px solid ${BORDER}`, gap: 12, flexWrap: 'wrap' }}>
         <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: TEXT }}>
-          <Image src="/logo.png" alt="CotizaFlow" width={36} height={36} style={{ borderRadius: 8, objectFit: 'contain' }} />
-          <span style={{ fontWeight: 900, fontSize: 18 }}>CotizaFlow</span>
+          <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={36} height={36} style={{ borderRadius: 8, objectFit: 'contain' }} />
+          <span style={{ lineHeight: 1.1 }}><span style={{ display: 'block', fontWeight: 900, fontSize: 18 }}>CotizaFlow</span><span style={{ display: 'block', fontSize: 10, color: MUTED, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Built by Gumers Landscaping</span></span>
         </a>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: 14 }}>Home</a>
