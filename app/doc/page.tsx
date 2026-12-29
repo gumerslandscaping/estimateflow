@@ -611,6 +611,23 @@ export default function DocumentPage() {
     return true
   }
 
+  // Opens the Messages app on the contractor's phone with the document typed out.
+  const textFromPhone = () => {
+    if (!doc) return
+    const first = (doc.clientName || '').trim().split(/\s+/)[0]
+    const hi = `Hi${first ? ` ${first}` : ''}${biz.name ? `, this is ${biz.name}` : ''}.`
+    const num = String(doc.number || '').replace(/^(INV|EST)-/i, '#')
+    const { total } = totals(doc)
+    const body = doc.kind === 'invoice'
+      ? `${hi} Your invoice ${num} for ${money(total)} is ready${doc.dueDate ? ` (due ${niceDate(doc.dueDate)})` : ''}.${biz.terms ? ` ${biz.terms}` : ' Thank you!'}`
+      : `${hi} Your estimate ${num} for ${money(total)} is ready. Reply here with any questions or to get on the schedule. Thank you!`
+    const digits = (doc.clientPhone || '').replace(/[^\d+]/g, '')
+    const to = digits ? (digits.startsWith('+') ? digits : digits.length === 10 ? `+1${digits}` : digits) : ''
+    const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+    if (!/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !confirm("Texting opens your phone's Messages app. On a Windows computer it may not open anything. Open it anyway?")) return
+    window.location.href = `sms:${to}${apple ? '&' : '?'}body=${encodeURIComponent(body)}`
+  }
+
   const chooseTemplate = async (k: TemplateKey) => {
     setTpl(k)
     await saveSettings(biz, k)
@@ -729,6 +746,7 @@ export default function DocumentPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button onClick={() => setEmailOpen(true)} disabled={!!busy} style={{ ...uiBtn('primary'), padding: '11px 20px', fontSize: 15, fontWeight: 800, boxShadow: '0 0 0 3px rgba(245,166,35,0.25)' }}>📧 Email to Client</button>
+          <button onClick={textFromPhone} style={{ ...uiBtn('green'), padding: '11px 18px', fontSize: 15 }}>💬 Text</button>
           <button onClick={() => setShowLayouts(v => !v)} style={{ ...uiBtn(showLayouts ? 'primary' : 'green'), padding: '10px 16px', fontSize: 14, border: `1px solid ${UI.accent}` }}>🖼️ {showLayouts ? 'Hide layouts' : `Layout: ${TEMPLATES[tpl].label.replace(/^Bold( Banner| Split)?:\s*/, '')}`} ▾</button>
           <button onClick={() => setShowBiz(s => !s)} style={uiBtn()}>🎨 Customize</button>
           <button onClick={() => window.print()} style={uiBtn('green')}>🖨️ Print</button>

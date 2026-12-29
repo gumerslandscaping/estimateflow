@@ -277,6 +277,39 @@ function LineRow({ line, onChange, onRemove, canRemove }: { line: any; onChange:
   );
 }
 
+// ---------- Text a document from the contractor's own phone ----------
+
+// The contractor's business details (name, terms) saved on their account, used to write the text.
+function useBusiness() {
+  const [biz, setBiz] = useState<{ name?: string; terms?: string }>({});
+  useEffect(() => { (async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    setBiz((user?.user_metadata?.business as any) || {});
+  })(); }, []);
+  return biz;
+}
+
+function smsLink(opts: { kind: DocKind; number: string; clientName: string; phone: string; total: number; due?: string; biz: { name?: string; terms?: string } }) {
+  const first = (opts.clientName || "").trim().split(/\s+/)[0];
+  const from = opts.biz.name ? `this is ${opts.biz.name}` : "";
+  const hi = `Hi${first ? ` ${first}` : ""}${from ? `, ${from}` : ""}.`;
+  const num = String(opts.number || "").replace(/^(INV|EST)-/i, "#");
+  const body = opts.kind === "invoice"
+    ? `${hi} Your invoice ${num} for ${formatCurrency(opts.total)} is ready${opts.due ? ` (due ${formatDate(opts.due)})` : ""}.${opts.biz.terms ? ` ${opts.biz.terms}` : " Thank you!"}`
+    : `${hi} Your estimate ${num} for ${formatCurrency(opts.total)} is ready. Reply here with any questions or to get on the schedule. Thank you!`;
+  const digits = (opts.phone || "").replace(/[^\d+]/g, "");
+  const to = digits ? (digits.startsWith("+") ? digits : digits.length === 10 ? `+1${digits}` : digits) : "";
+  // iPhones and Macs use "&body=", Android uses "?body="
+  const apple = typeof navigator !== "undefined" && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  return `sms:${to}${apple ? "&" : "?"}body=${encodeURIComponent(body)}`;
+}
+
+function openText(link: string) {
+  const phoneLike = /Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  if (!phoneLike && !confirm("Texting opens your phone's Messages app. On a Windows computer it may not open anything. Open it anyway?")) return;
+  window.location.href = link;
+}
+
 // ---------- One editor for invoices and estimates ----------
 
 function DocEditor({ kind, initial, onClose, onOpenInvoice }: { kind: DocKind; initial: any; onClose: () => void; onOpenInvoice?: (inv: any) => void }) {
@@ -289,7 +322,6 @@ function DocEditor({ kind, initial, onClose, onOpenInvoice }: { kind: DocKind; i
   const [doc, setDoc] = useState<any>(initial);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
   const [saving, setSaving] = useState(false);
-  const [sending, setSending] = useState(false);
   const [toast, setToast] = useState("");
   const clients = useClients();
 
@@ -364,16 +396,11 @@ function DocEditor({ kind, initial, onClose, onOpenInvoice }: { kind: DocKind; i
 
   const togglePaid = () => save(isPaid ? "unpaid" : "paid");
 
+  const biz = useBusiness();
   const textClient = async () => {
-    if (!doc.clientPhone) { alert('Add the customer\'s phone number first.'); return; }
-    setSending(true);
-    try {
-      if (!(await save(doc.status === "draft" ? "sent" : doc.status))) { setSending(false); return; }
-      const res = await fetch('/api/send-sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimate: doc }) });
-      if (!res.ok) throw new Error();
-      flash('Text sent ✓');
-    } catch { alert('Could not send the text.'); }
-    setSending(false);
+    const status = !isInv && doc.status === "draft" ? "sent" : doc.status;
+    if (!(await save(status))) return;
+    openText(smsLink({ kind, number: doc.number, clientName: doc.clientName, phone: doc.clientPhone, total, due: isInv ? doc.dueDate : undefined, biz }));
   };
 
   const convertToInvoice = async () => {
@@ -490,13 +517,11 @@ function DocEditor({ kind, initial, onClose, onOpenInvoice }: { kind: DocKind; i
             <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 8 }}>
               <button onClick={emailPdf} disabled={saving} style={{ ...bigBtn(), ...fullBtn }}>📧 Email to Client</button>
               <button onClick={openPdf} disabled={saving} style={{ ...btn("green"), ...fullBtn }}>📄 PDF / Print</button>
+              <button onClick={textClient} disabled={saving} style={{ ...btn("secondary"), ...fullBtn }}>💬 Text to Client</button>
               {isInv ? (
                 <button onClick={togglePaid} disabled={saving} style={{ ...btn(isPaid ? "ghost" : "green"), ...fullBtn }}>{isPaid ? "↩ Mark as Unpaid" : "✓ Mark as Paid"}</button>
               ) : (
-                <>
-                  <button onClick={convertToInvoice} disabled={saving} style={{ ...btn("green"), ...fullBtn }}>🧾 Turn into Invoice</button>
-                  <button onClick={textClient} disabled={sending || saving} style={{ ...btn("secondary"), ...fullBtn }}>💬 {sending ? "Sending..." : "Text to Client"}</button>
-                </>
+                <button onClick={convertToInvoice} disabled={saving} style={{ ...btn("green"), ...fullBtn }}>🧾 Turn into Invoice</button>
               )}
               <button onClick={() => save()} disabled={saving} style={{ ...btn("secondary"), ...fullBtn }}>{saving ? "Saving..." : "💾 Save"}</button>
             </div>
@@ -608,6 +633,7 @@ type Filter = "all" | "overdue" | "unpaid" | "paid" | "sent" | "draft";
 type TypeFilter = "all" | "invoice" | "estimate";
 
 function DocumentsTab({ onOpen, onNew }: { onOpen: (kind: DocKind, raw: any) => void; onNew: (kind: DocKind) => void }) {
+  const biz = useBusiness();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
@@ -679,6 +705,7 @@ function DocumentsTab({ onOpen, onNew }: { onOpen: (kind: DocKind, raw: any) => 
   const visibleFilters = FILTERS.filter(f => f.types.includes(typeFilter));
 
   const open = (d: Doc) => onOpen(d.kind, { ...d.raw });
+  const text = (d: Doc) => openText(smsLink({ kind: d.kind, number: d.number, clientName: d.clientName, phone: d.raw?.clientPhone || '', total: d.total, due: d.kind === 'invoice' ? d.dueDate : undefined, biz }));
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const th = (align: "left" | "right" = "left"): React.CSSProperties => ({ padding: "10px 14px", textAlign: align, fontSize: 11, color: MUTED, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" });
   const small: React.CSSProperties = { ...btn("ghost"), padding: "5px 10px", fontSize: 12, textDecoration: "none" };
@@ -774,6 +801,7 @@ function DocumentsTab({ onOpen, onNew }: { onOpen: (kind: DocKind, raw: any) => 
                       <td style={{ padding: "13px 14px", textAlign: "right", whiteSpace: "nowrap" }} onClick={stop}>
                         <a href={`/doc?kind=${d.kind}&id=${d.id}&email=1`} title="Email to client" style={{ ...small, marginRight: 6 }}>📧 Email</a>
                         <a href={`/doc?kind=${d.kind}&id=${d.id}`} title="PDF / Print" style={{ ...small, marginRight: 6 }}>📄 PDF</a>
+                        <button onClick={() => text(d)} title="Text from your phone" style={{ ...small, marginRight: 6 }}>💬 Text</button>
                         {d.kind === "invoice" && (d.status === "paid"
                           ? <button onClick={() => setPaid(d, false)} style={small}>Undo paid</button>
                           : <button onClick={() => setPaid(d, true)} style={{ ...small, ...btn("green"), padding: "5px 10px", fontSize: 12 }}>✓ Paid</button>)}
@@ -803,6 +831,7 @@ function DocumentsTab({ onOpen, onNew }: { onOpen: (kind: DocKind, raw: any) => 
                   <div style={{ display: "flex", gap: 6, marginTop: 10 }} onClick={stop}>
                     <a href={`/doc?kind=${d.kind}&id=${d.id}&email=1`} style={{ ...small, flex: 1, justifyContent: "center" }}>📧 Email</a>
                     <a href={`/doc?kind=${d.kind}&id=${d.id}`} style={{ ...small, flex: 1, justifyContent: "center" }}>📄 PDF</a>
+                    <button onClick={() => text(d)} style={{ ...small, flex: 1, justifyContent: "center" }}>💬 Text</button>
                     {d.kind === "invoice" && (d.status === "paid"
                       ? <button onClick={() => setPaid(d, false)} style={{ ...small, flex: 1, justifyContent: "center" }}>Undo paid</button>
                       : <button onClick={() => setPaid(d, true)} style={{ ...small, ...btn("green"), padding: "5px 10px", fontSize: 12, flex: 1, justifyContent: "center" }}>✓ Paid</button>)}

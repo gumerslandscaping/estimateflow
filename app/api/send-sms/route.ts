@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
 
+// Automatic texting through Twilio. Only signed-in users can use it (the app now texts from the contractor's own phone instead).
 export async function POST(request: NextRequest) {
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
+  if (!token) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 })
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+  const { data: { user } } = await supabase.auth.getUser(token)
+  if (!user) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 })
+
   const { estimate } = await request.json()
 
   const lines = estimate.lines.map((l: any) =>
