@@ -5,6 +5,10 @@ import Image from 'next/image'
 import { supabase } from '../lib/supabase'
 import MarketPanel from './components/MarketPanel'
 
+// Cleans up a typed or pasted email: drops spaces, hidden characters and stray symbols like * or quotes.
+const cleanEmail = (v: string) => v.normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF*"'<>()\[\],;:]/g, '').replace(/^mailto:/i, '').toLowerCase()
+const EMAIL_OK = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/
+
 export default function Landing() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,8 +47,8 @@ export default function Landing() {
 
   const handleSignup = async () => {
     setError('')
-    const e = email.trim()
-    if (!/^\S+@\S+\.\S+$/.test(e)) { setError('Enter a valid email address.'); return }
+    const e = cleanEmail(email)
+    if (!EMAIL_OK.test(e)) { setError("That email doesn't look right. Type it like name@gmail.com, with no spaces or symbols around it."); return }
     if (password.length < 8) { setError('Your password needs at least 8 characters.'); return }
     if (password !== confirmPw) { setError("The passwords don't match. Type the same password in both boxes."); return }
     setLoading(true)

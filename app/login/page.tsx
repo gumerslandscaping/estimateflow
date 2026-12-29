@@ -17,6 +17,10 @@ const ACCENT = "#f5a623"
 const inputStyle: React.CSSProperties = { width: "100%", background: BG, border: `1px solid ${BORDER}`, borderRadius: 8, color: TEXT, padding: "11px 14px", fontSize: 15, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }
 const labelStyle: React.CSSProperties = { display: "block", fontSize: 11, color: MUTED, fontWeight: 600, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }
 
+// Cleans up a typed or pasted email: drops spaces, hidden characters and stray symbols like * or quotes.
+const cleanEmail = (v: string) => v.normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF*"'<>()\[\],;:]/g, '').replace(/^mailto:/i, '').toLowerCase()
+const EMAIL_OK = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/
+
 // Where the confirmation and reset links in our emails send people
 const backHere = () => `${window.location.origin}/login`
 
@@ -90,14 +94,14 @@ export default function Login() {
 
   const resend = async () => {
     if (!email) { setNote({ kind: 'error', text: 'Type your email first.' }); return }
-    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${backHere()}?confirmed=1` } })
+    const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail(email), options: { emailRedirectTo: `${backHere()}?confirmed=1` } })
     if (error) setNote({ kind: 'error', text: error.message })
     else { setNote({ kind: 'ok', text: `✅ We sent a new confirmation link to ${email}.` }); setResendWait(60) }
   }
 
   const signUp = async () => {
-    const e = email.trim()
-    if (!/^\S+@\S+\.\S+$/.test(e)) { setNote({ kind: 'error', text: 'Enter a valid email address.' }); return }
+    const e = cleanEmail(email)
+    if (!EMAIL_OK.test(e)) { setNote({ kind: 'error', text: 'That email doesn\'t look right. Type it like name@gmail.com, with no spaces or symbols around it.' }); return }
     if (password.length < 8) { setNote({ kind: 'error', text: 'Your password needs at least 8 characters.' }); return }
     if (password !== confirm) { setNote({ kind: 'error', text: "The passwords don't match. Type the same password in both boxes." }); return }
     setLoading(true)
@@ -115,7 +119,7 @@ export default function Login() {
 
   const signIn = async () => {
     setLoading(true)
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail(email), password })
     if (error) {
       setLoading(false)
       if (/confirm/i.test(error.message)) {
@@ -138,9 +142,9 @@ export default function Login() {
   }
 
   const forgot = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setNote({ kind: 'error', text: 'Enter the email you signed up with.' }); return }
+    if (!EMAIL_OK.test(cleanEmail(email))) { setNote({ kind: 'error', text: 'Enter the email you signed up with.' }); return }
     setLoading(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: backHere() })
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail(email), { redirectTo: backHere() })
     setLoading(false)
     if (error) setNote({ kind: 'error', text: error.message })
     else setNote({ kind: 'ok', text: `✅ If ${email.trim()} has an account, a reset link is on its way. Check your inbox.` })
