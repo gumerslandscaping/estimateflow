@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 // ---------- Types & helpers ----------
 
 type Kind = 'invoice' | 'estimate'
-type TemplateKey = 'classic' | 'greengold' | 'clean'
+type TemplateKey = 'bold' | 'classic' | 'greengold' | 'clean'
 
 type Business = {
   name: string
@@ -90,6 +90,11 @@ const TEMPLATES: Record<TemplateKey, {
   zebra: string
   titleFont: string
 }> = {
+  bold: {
+    label: 'Bold (navy & red, like InvoiceHome)',
+    title: '#0b3563', rule: '#d14a4a', headBg: '#ffffff', headText: '#0b3563', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
   classic: {
     label: 'Classic (navy & red)',
     title: '#1f2a5a', rule: '#c0392b', headBg: '#ffffff', headText: '#1f2a5a', zebra: '#ffffff',
@@ -162,9 +167,152 @@ function pdfOptions(filename: string) {
   }
 }
 
+// ---------- "Bold" template: matches Gumers Landscaping's InvoiceHome invoices ----------
+
+const ANTON = "'Anton', 'Arial Narrow', Impact, sans-serif"
+const SCRIPT = "'Yellowtail', 'Brush Script MT', 'Segoe Script', cursive"
+const plain = (n: number) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const shortDate = (d: string) => { if (!d) return ''; const [y, m, day] = d.split('-'); return y && m && day ? `${m}/${day}/${y}` : d }
+
+function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: Custom }) {
+  const navy = custom.titleColor || TEMPLATES.bold.title
+  const red = custom.lineColor || TEMPLATES.bold.rule
+  const { subtotal, tax, total } = totals(doc)
+  const isInv = doc.kind === 'invoice'
+  const title = isInv ? (custom.invoiceTitle || 'INVOICE') : (custom.estimateTitle || 'ESTIMATE')
+  const isPaid = isInv && doc.status === 'paid' && custom.showPaidStamp
+  const terms = custom.showTerms ? biz.terms : ''
+  const head: React.CSSProperties = { fontFamily: ANTON, color: navy, fontSize: 18, letterSpacing: '0.01em', textTransform: 'uppercase', lineHeight: 1.3 }
+  const text: React.CSSProperties = { fontSize: 13.5, color: '#1f2937', lineHeight: 1.65 }
+  const describe = (l: Line) => {
+    const q = Number(l.qty) || 0
+    const unit = l.unit && l.unit !== 'flat' && l.unit !== 'item' && l.unit !== 'unit' ? ` ${l.unit}` : ''
+    return custom.showQtyRate && q !== 1 ? `${l.description || ''}  (${q}${unit} x ${money(Number(l.rate))})` : (l.description || '')
+  }
+
+  return (
+    <div className="cf-sheet" style={{ width: 816, height: 1056, boxSizing: 'border-box', background: '#ffffff', color: '#111827', fontFamily: "Arial, 'Helvetica Neue', sans-serif", position: 'relative', overflow: 'hidden', padding: '52px 70px 0 78px' }}>
+      {/* Title, business, logo */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <div style={{ fontFamily: ANTON, color: navy, fontSize: 68, lineHeight: 1, letterSpacing: '0.005em' }}>{title}</div>
+          <div style={{ marginTop: 24, ...text, lineHeight: 1.75 }}>
+            <div style={{ fontWeight: 700, color: '#111827' }}>{biz.name || 'Your Business Name'}</div>
+            {biz.address1 && <div>{biz.address1}</div>}
+            {biz.address2 && <div>{biz.address2}</div>}
+            {biz.phone && <div>{biz.phone}</div>}
+            {biz.email && <div>{biz.email}</div>}
+            {biz.website && <div>Website: {biz.website}</div>}
+          </div>
+        </div>
+        {biz.logoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={biz.logoUrl} alt="" crossOrigin={/^https?:/.test(biz.logoUrl) ? 'anonymous' : undefined}
+            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+            style={{ width: 172, height: 110, objectFit: 'contain', background: '#000000', marginTop: 4 }} />
+        )}
+      </div>
+
+      {/* Bill to + number and date */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 36 }}>
+        <div style={{ ...text, lineHeight: 1.7 }}>
+          <div style={head}>{custom.billTo || (isInv ? 'Bill To' : 'Prepared For')}</div>
+          <div>{doc.clientName || '—'}</div>
+          {doc.clientAddress && doc.clientAddress.split('\n').map((line, i) => <div key={i}>{line.trim()}</div>)}
+          {doc.clientEmail && <div>{doc.clientEmail}</div>}
+          {doc.clientPhone && <div>{doc.clientPhone}</div>}
+        </div>
+        <table style={{ borderCollapse: 'collapse', alignSelf: 'flex-start', width: 290 }}>
+          <tbody>
+            {[
+              [isInv ? 'Invoice #' : 'Estimate #', String(doc.number || '').replace(/^(INV|EST)-/i, '')],
+              [isInv ? 'Invoice Date' : 'Estimate Date', shortDate(doc.issueDate)],
+              ...(isInv ? [] : [['Valid Until', shortDate(doc.dueDate)]]),
+            ].map(([k, v]) => (
+              <tr key={k}>
+                <td style={{ ...head, padding: 0 }}>{k}</td>
+                <td style={{ ...text, padding: 0, textAlign: 'right', verticalAlign: 'middle' }}>{v || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Line items */}
+      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 34 }}>
+        <thead>
+          <tr style={{ borderTop: `1.5px solid ${red}`, borderBottom: `1.5px solid ${red}` }}>
+            <th style={{ ...head, fontSize: 16, textAlign: 'left', padding: '8px 10px', fontWeight: 400 }}>{custom.colDesc || 'Description'}</th>
+            <th style={{ ...head, fontSize: 16, textAlign: 'right', padding: '8px 14px', fontWeight: 400 }}>{custom.colAmount || 'Amount'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {doc.lines.map((l, i) => (
+            <tr key={i}>
+              <td style={{ ...text, fontSize: 13, padding: i === 0 ? '9px 10px 3px' : '3px 10px', whiteSpace: 'pre-wrap' }}>{describe(l)}</td>
+              <td style={{ ...text, fontSize: 13, padding: i === 0 ? '9px 14px 3px' : '3px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>{plain(Number(l.qty) * Number(l.rate))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* Totals */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+        <table style={{ borderCollapse: 'collapse', width: 290 }}>
+          <tbody>
+            {doc.taxEnabled && (
+              <>
+                <tr><td style={{ ...head, fontSize: 15, padding: '2px 0' }}>Subtotal</td><td style={{ ...text, textAlign: 'right', padding: '2px 14px 2px 0' }}>{plain(subtotal)}</td></tr>
+                <tr><td style={{ ...head, fontSize: 15, padding: '2px 0' }}>Tax ({Math.round(TAX_RATE * 100)}%)</td><td style={{ ...text, textAlign: 'right', padding: '2px 14px 2px 0' }}>{plain(tax)}</td></tr>
+              </>
+            )}
+            <tr>
+              <td style={{ ...head, fontSize: 24, padding: '2px 0' }}>Total</td>
+              <td style={{ fontFamily: ANTON, color: navy, fontSize: 24, textAlign: 'right', padding: '2px 14px 2px 0' }}>{money(total)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {isPaid && (
+        <div style={{ position: 'absolute', left: 120, top: 560, transform: 'rotate(-12deg)', border: '4px solid #16a34a', color: '#16a34a', borderRadius: 10, padding: '6px 22px', fontFamily: ANTON, fontSize: 44, letterSpacing: '0.12em', opacity: 0.85 }}>PAID</div>
+      )}
+
+      {doc.notes && (
+        <div style={{ marginTop: 28, ...text, fontSize: 12.5, color: '#374151', whiteSpace: 'pre-wrap' }}>
+          <div style={{ ...head, fontSize: 15 }}>Notes</div>
+          {doc.notes}
+        </div>
+      )}
+
+      {/* Thank you + terms, pinned to the bottom like the original */}
+      {(custom.showThankYou || terms) && (
+        <div style={{ position: 'absolute', left: 78, right: 70, bottom: 60, display: 'flex', alignItems: 'stretch', justifyContent: 'flex-end' }}>
+          {custom.showThankYou && (
+            <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', paddingRight: 4, paddingLeft: 40 }}>
+              <div style={{ fontFamily: SCRIPT, color: navy, fontSize: 62, lineHeight: 1, whiteSpace: 'nowrap' }}>{custom.thankYou || 'Thank you'}</div>
+            </div>
+          )}
+          {terms && (
+            <div style={{ width: 300, borderLeft: `1.5px solid ${navy}`, paddingLeft: 12, paddingTop: 2 }}>
+              <div style={{ ...head, color: red, fontSize: 18, marginBottom: 14 }}>Terms &amp; Conditions</div>
+              <div style={{ fontSize: 13, color: '#111827', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{terms}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {custom.footer && (
+        <div style={{ position: 'absolute', left: 78, right: 70, bottom: 18, fontSize: 11, color: '#6b7280', textAlign: 'center', whiteSpace: 'pre-wrap' }}>{custom.footer}</div>
+      )}
+    </div>
+  )
+}
+
 // ---------- The printable sheet ----------
 
 function Sheet({ doc, biz, tpl, custom }: { doc: DocData; biz: Business; tpl: TemplateKey; custom: Custom }) {
+  if (tpl === 'bold') return <BoldSheet doc={doc} biz={biz} custom={custom} />
   const base = TEMPLATES[tpl]
   const t = {
     ...base,
@@ -352,7 +500,7 @@ export default function DocumentPage() {
   const [doc, setDoc] = useState<DocData | null>(null)
   const [error, setError] = useState('')
   const [biz, setBiz] = useState<Business>(EMPTY_BUSINESS)
-  const [tpl, setTpl] = useState<TemplateKey>('classic')
+  const [tpl, setTpl] = useState<TemplateKey>('bold')
   const [custom, setCustom] = useState<Custom>(DEFAULT_CUSTOM)
   const [userId, setUserId] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -457,6 +605,7 @@ export default function DocumentPage() {
     setBusy('pdf')
     try {
       const html2pdf = await getHtml2Pdf()
+      await (document as any).fonts?.ready
       await html2pdf().set(pdfOptions(filename)).from(sheetRef.current).save()
     } catch (err) {
       console.error(err)
@@ -471,6 +620,7 @@ export default function DocumentPage() {
     setBusy('email')
     try {
       const html2pdf = await getHtml2Pdf()
+      await (document as any).fonts?.ready
       const dataUri: string = await html2pdf().set(pdfOptions(filename)).from(sheetRef.current).outputPdf('datauristring')
       const pdfBase64 = dataUri.split(',')[1]
       const { data: { session } } = await supabase.auth.getSession()
@@ -508,6 +658,10 @@ export default function DocumentPage() {
 
   return (
     <div className="cf-page" style={{ background: UI.bg, minHeight: '100vh', fontFamily: "'Segoe UI', sans-serif", color: UI.text }}>
+      {/* Fonts for the Bold template */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Yellowtail&display=swap" />
       <style>{`
         @page { size: letter; margin: 0; }
         @media print {
