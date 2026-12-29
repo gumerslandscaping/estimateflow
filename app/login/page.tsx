@@ -190,7 +190,7 @@ export default function Login() {
 
       <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16, padding: "36px 32px", width: "100%", maxWidth: 420, boxSizing: "border-box" }}>
         <div style={{ textAlign: "center", marginBottom: 26 }}>
-          <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={60} height={60} style={{ borderRadius: 14, objectFit: "contain", marginBottom: 8 }} />
+          <Image src="/cotizaflow-mark.png" alt="CotizaFlow" width={60} height={60} style={{ borderRadius: 14, objectFit: "contain", display: "block", margin: "0 auto 8px" }} />
           <div style={{ fontSize: 15, fontWeight: 900, color: TEXT, letterSpacing: "-0.01em" }}>Cotiza<span style={{ color: ACCENT }}>Flow</span></div>
           <div style={{ fontSize: 10, color: MUTED, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 16 }}>Built by Gumers Landscaping</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: TEXT }}>{title}</div>
