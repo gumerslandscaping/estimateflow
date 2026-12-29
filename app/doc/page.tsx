@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 // ---------- Types & helpers ----------
 
 type Kind = 'invoice' | 'estimate'
-type TemplateKey = 'bold' | 'classic' | 'greengold' | 'clean'
+type TemplateKey = 'bold' | 'boldGreen' | 'boldBlack' | 'boldSlate' | 'boldBanner' | 'boldSplit' | 'classic' | 'greengold' | 'clean'
 
 type Business = {
   name: string
@@ -91,8 +91,33 @@ const TEMPLATES: Record<TemplateKey, {
   titleFont: string
 }> = {
   bold: {
-    label: 'Bold (navy & red, like InvoiceHome)',
+    label: 'Bold: Navy & Red',
     title: '#0b3563', rule: '#d14a4a', headBg: '#ffffff', headText: '#0b3563', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
+  boldGreen: {
+    label: 'Bold: Forest & Gold',
+    title: '#1a4a1a', rule: '#c9962b', headBg: '#ffffff', headText: '#1a4a1a', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
+  boldBlack: {
+    label: 'Bold: Black & Orange',
+    title: '#111111', rule: '#e8740c', headBg: '#ffffff', headText: '#111111', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
+  boldSlate: {
+    label: 'Bold: Slate & Teal',
+    title: '#334155', rule: '#0d9488', headBg: '#ffffff', headText: '#334155', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
+  boldBanner: {
+    label: 'Bold Banner: color header bar',
+    title: '#0b3563', rule: '#d14a4a', headBg: '#ffffff', headText: '#0b3563', zebra: '#ffffff',
+    titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
+  },
+  boldSplit: {
+    label: 'Bold Split: side stripe',
+    title: '#1a4a1a', rule: '#c9962b', headBg: '#ffffff', headText: '#1a4a1a', zebra: '#ffffff',
     titleFont: "'Anton', 'Arial Narrow', Impact, sans-serif",
   },
   classic: {
@@ -174,9 +199,11 @@ const SCRIPT = "'Yellowtail', 'Brush Script MT', 'Segoe Script', cursive"
 const plain = (n: number) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const shortDate = (d: string) => { if (!d) return ''; const [y, m, day] = d.split('-'); return y && m && day ? `${m}/${day}/${y}` : d }
 
-function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: Custom }) {
-  const navy = custom.titleColor || TEMPLATES.bold.title
-  const red = custom.lineColor || TEMPLATES.bold.rule
+function BoldSheet({ doc, biz, custom, tpl }: { doc: DocData; biz: Business; custom: Custom; tpl: TemplateKey }) {
+  const navy = custom.titleColor || TEMPLATES[tpl].title
+  const red = custom.lineColor || TEMPLATES[tpl].rule
+  const banner = tpl === 'boldBanner'
+  const split = tpl === 'boldSplit'
   const { subtotal, tax, total } = totals(doc)
   const isInv = doc.kind === 'invoice'
   const title = isInv ? (custom.invoiceTitle || 'INVOICE') : (custom.estimateTitle || 'ESTIMATE')
@@ -191,12 +218,24 @@ function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: 
   }
 
   return (
-    <div className="cf-sheet" style={{ width: 816, height: 1056, boxSizing: 'border-box', background: '#ffffff', color: '#111827', fontFamily: "Arial, 'Helvetica Neue', sans-serif", position: 'relative', overflow: 'hidden', padding: '52px 70px 0 78px' }}>
+    <div className="cf-sheet" style={{ width: 816, height: 1056, boxSizing: 'border-box', background: '#ffffff', color: '#111827', fontFamily: "Arial, 'Helvetica Neue', sans-serif", position: 'relative', overflow: 'hidden', padding: banner ? '0 70px 0 78px' : split ? '52px 70px 0 112px' : '52px 70px 0 78px' }}>
+      {split && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 34, background: navy }}><div style={{ position: 'absolute', left: 34, top: 0, bottom: 0, width: 6, background: red }} /></div>}
+      {banner && (
+        <div style={{ margin: '0 -70px 0 -78px', background: navy, padding: '30px 70px 26px 78px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `6px solid ${red}` }}>
+          <div style={{ fontFamily: ANTON, color: '#ffffff', fontSize: 64, lineHeight: 1 }}>{title}</div>
+          {biz.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={biz.logoUrl} alt="" crossOrigin={/^https?:/.test(biz.logoUrl) ? 'anonymous' : undefined}
+              onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+              style={{ width: 150, height: 96, objectFit: 'contain', background: '#000000' }} />
+          )}
+        </div>
+      )}
       {/* Title, business, logo */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: banner ? 26 : 0 }}>
         <div>
-          <div style={{ fontFamily: ANTON, color: navy, fontSize: 68, lineHeight: 1, letterSpacing: '0.005em' }}>{title}</div>
-          <div style={{ marginTop: 24, ...text, lineHeight: 1.75 }}>
+          {!banner && <div style={{ fontFamily: ANTON, color: navy, fontSize: 68, lineHeight: 1, letterSpacing: '0.005em' }}>{title}</div>}
+          <div style={{ marginTop: banner ? 0 : 24, ...text, lineHeight: 1.75 }}>
             <div style={{ fontWeight: 700, color: '#111827' }}>{biz.name || 'Your Business Name'}</div>
             {biz.address1 && <div>{biz.address1}</div>}
             {biz.address2 && <div>{biz.address2}</div>}
@@ -205,7 +244,7 @@ function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: 
             {biz.website && <div>Website: {biz.website}</div>}
           </div>
         </div>
-        {biz.logoUrl && (
+        {biz.logoUrl && !banner && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={biz.logoUrl} alt="" crossOrigin={/^https?:/.test(biz.logoUrl) ? 'anonymous' : undefined}
             onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
@@ -287,7 +326,7 @@ function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: 
 
       {/* Thank you + terms, pinned to the bottom like the original */}
       {(custom.showThankYou || terms) && (
-        <div style={{ position: 'absolute', left: 78, right: 70, bottom: 60, display: 'flex', alignItems: 'stretch', justifyContent: 'flex-end' }}>
+        <div style={{ position: 'absolute', left: split ? 112 : 78, right: 70, bottom: 60, display: 'flex', alignItems: 'stretch', justifyContent: 'flex-end' }}>
           {custom.showThankYou && (
             <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', paddingRight: 4, paddingLeft: 40 }}>
               <div style={{ fontFamily: SCRIPT, color: navy, fontSize: 62, lineHeight: 1, whiteSpace: 'nowrap' }}>{custom.thankYou || 'Thank you'}</div>
@@ -312,7 +351,7 @@ function BoldSheet({ doc, biz, custom }: { doc: DocData; biz: Business; custom: 
 // ---------- The printable sheet ----------
 
 function Sheet({ doc, biz, tpl, custom }: { doc: DocData; biz: Business; tpl: TemplateKey; custom: Custom }) {
-  if (tpl === 'bold') return <BoldSheet doc={doc} biz={biz} custom={custom} />
+  if (tpl.startsWith('bold')) return <BoldSheet doc={doc} biz={biz} custom={custom} tpl={tpl} />
   const base = TEMPLATES[tpl]
   const t = {
     ...base,
@@ -508,6 +547,7 @@ export default function DocumentPage() {
   const [savingBiz, setSavingBiz] = useState(false)
   const [busy, setBusy] = useState('')
   const [emailOpen, setEmailOpen] = useState(false)
+  const [showLayouts, setShowLayouts] = useState(false)
   const [emailTo, setEmailTo] = useState('')
   const [emailSubject, setEmailSubject] = useState('')
   const [emailMsg, setEmailMsg] = useState('')
@@ -684,9 +724,7 @@ export default function DocumentPage() {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button onClick={() => setEmailOpen(true)} disabled={!!busy} style={{ ...uiBtn('primary'), padding: '11px 20px', fontSize: 15, fontWeight: 800, boxShadow: '0 0 0 3px rgba(245,166,35,0.25)' }}>📧 Email to Client</button>
-          <select value={tpl} onChange={e => chooseTemplate(e.target.value as TemplateKey)} style={{ ...inputStyle, width: 'auto', padding: '8px 10px' }}>
-            {(Object.keys(TEMPLATES) as TemplateKey[]).map(k => <option key={k} value={k}>{TEMPLATES[k].label}</option>)}
-          </select>
+          <button onClick={() => setShowLayouts(v => !v)} style={uiBtn(showLayouts ? 'primary' : 'ghost')}>🖼️ Layouts</button>
           <button onClick={() => setShowBiz(s => !s)} style={uiBtn()}>🎨 Customize</button>
           <button onClick={() => window.print()} style={uiBtn('green')}>🖨️ Print</button>
           <button onClick={downloadPdf} disabled={!!busy} style={uiBtn('green')}>{busy === 'pdf' ? 'Making PDF…' : '⬇️ Download PDF'}</button>
@@ -785,6 +823,47 @@ export default function DocumentPage() {
               <button onClick={() => setShowBiz(false)} style={uiBtn()}>Close</button>
               <button onClick={() => setCustom(DEFAULT_CUSTOM)} style={uiBtn()}>Reset wording & colors</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Layout picker */}
+      {showLayouts && (
+        <div className="cf-noprint" style={{ maxWidth: 1000, margin: '20px auto 0', padding: '0 16px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: UI.muted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>Choose a layout</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
+            {(Object.keys(TEMPLATES) as TemplateKey[]).map(k => {
+              const T = TEMPLATES[k]
+              const active = tpl === k
+              const isBold = k.startsWith('bold')
+              return (
+                <button key={k} onClick={() => chooseTemplate(k)} style={{ background: UI.card, border: `2px solid ${active ? UI.accent : UI.border}`, borderRadius: 10, padding: 8, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: UI.text }}>
+                  {/* mini page */}
+                  <div style={{ background: '#fff', borderRadius: 4, height: 132, position: 'relative', overflow: 'hidden', padding: k === 'boldBanner' || T.band ? 0 : '10px 10px 0', paddingLeft: k === 'boldSplit' ? 20 : undefined }}>
+                    {k === 'boldSplit' && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 8, background: T.title, borderRight: `2px solid ${T.rule}` }} />}
+                    {(k === 'boldBanner' || T.band) ? (
+                      <div style={{ background: T.band || T.title, borderBottom: k === 'boldBanner' ? `3px solid ${T.rule}` : undefined, padding: '10px 10px 8px', color: T.band ? T.title : '#fff', fontFamily: T.titleFont, fontWeight: 900, fontSize: 15 }}>INVOICE</div>
+                    ) : (
+                      <div style={{ color: T.title, fontFamily: T.titleFont, fontWeight: 900, fontSize: 17, lineHeight: 1 }}>INVOICE</div>
+                    )}
+                    <div style={{ padding: (k === 'boldBanner' || T.band) ? '8px 10px 0' : '8px 0 0' }}>
+                      <div style={{ height: 3, width: '45%', background: '#d1d5db', borderRadius: 2, marginBottom: 4 }} />
+                      <div style={{ height: 3, width: '30%', background: '#e5e7eb', borderRadius: 2, marginBottom: 10 }} />
+                      <div style={{ borderTop: `${isBold ? 1.5 : 2}px solid ${T.rule}`, borderBottom: `${isBold ? 1.5 : 2}px solid ${T.rule}`, background: T.headBg, height: 9, marginBottom: 6 }} />
+                      {[70, 55, 62].map((w, i) => (
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                          <div style={{ height: 3, width: `${w}%`, background: '#e5e7eb', borderRadius: 2 }} />
+                          <div style={{ height: 3, width: '14%', background: '#e5e7eb', borderRadius: 2 }} />
+                        </div>
+                      ))}
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}><div style={{ height: 6, width: '32%', background: T.title, borderRadius: 2 }} /></div>
+                    </div>
+                    {isBold && <div style={{ position: 'absolute', right: 10, bottom: 8, fontFamily: "'Yellowtail', cursive", color: T.title, fontSize: 13 }}>Thank you</div>}
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: active ? 800 : 600, marginTop: 7, lineHeight: 1.3 }}>{active ? '✓ ' : ''}{T.label}</div>
+                </button>
+              )
+            })}
           </div>
         </div>
       )}
